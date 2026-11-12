@@ -57,8 +57,6 @@ internal object FormatInfoWrapper {
                     return cachedFormatInfo
                 }
 
-                checkSigned()
-
                 val formatInfo = firstPlayable(videoId, clickTrackingParams)
 
                 mIsUnplayable = formatInfo?.isUnplayable ?: true
@@ -135,7 +133,9 @@ internal object FormatInfoWrapper {
         var nextClient = beginClient
 
         do {
-            // NOTE: History fix. CPN should be unique per each /player fetch
+            // NOTE: History/pot fix. CPN should be unique per each /player fetch
+            checkSigned()
+
             AppService.instance().resetClientPlaybackNonce()
 
             val result = getProvider(nextClient)(nextClient.first, videoId, clickTrackingParams)
