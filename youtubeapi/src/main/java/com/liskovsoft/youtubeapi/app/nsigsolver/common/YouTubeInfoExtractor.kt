@@ -48,7 +48,7 @@ internal object YouTubeInfoExtractor: InfoExtractor() {
         }
 
         val startMs = android.os.SystemClock.elapsedRealtime()
-        val content = runBlocking { downloadWebpage(playerUrl) }
+        val content = runBlocking { downloadWebpage(playerUrl, tries = 3, errorMsg = "loadPlayer") }
         android.util.Log.d("NetPath", "player-js fetch kb=" + (content.length / 1024)
                 + " ms=" + (android.os.SystemClock.elapsedRealtime() - startMs)
                 + " memo=" + (if (memo != null) "y" else "n"))
@@ -59,10 +59,6 @@ internal object YouTubeInfoExtractor: InfoExtractor() {
         }
 
         return content
-=======
-    fun loadPlayer(playerUrl: String): String = runBlocking {
-        return@runBlocking downloadWebpage(playerUrl, tries = 3, errorMsg = "loadPlayer")
->>>>>>> upstream/master
     }
 
     fun loadPlayerSilent(playerUrl: String): String? {
