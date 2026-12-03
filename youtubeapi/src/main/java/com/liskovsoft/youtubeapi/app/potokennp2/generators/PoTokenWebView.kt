@@ -1,8 +1,6 @@
 package com.liskovsoft.youtubeapi.app.potokennp2.generators
 
 import android.content.Context
-import android.os.Handler
-import android.os.Looper
 import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
@@ -25,23 +23,33 @@ import com.liskovsoft.youtubeapi.app.potokennp2.misc.hasUsbServiceBug
 import com.liskovsoft.youtubeapi.app.potokennp2.misc.parseChallengeData
 import com.liskovsoft.youtubeapi.app.potokennp2.misc.parseIntegrityTokenData
 import com.liskovsoft.youtubeapi.app.potokennp2.misc.potLibPrefix
+import com.liskovsoft.youtubeapi.app.potokennp2.misc.runOnMainThread
 import com.liskovsoft.youtubeapi.app.potokennp2.misc.stringToU8
 import com.liskovsoft.youtubeapi.app.potokennp2.misc.u8ToBase64
 import io.reactivex.rxjava3.core.SingleEmitter
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
+/**
+ * Original generator taken from NewPipe project. It is outdated and probably not working at all.
+ */
 internal class PoTokenWebView private constructor(
     context: Context,
     private var onInitDone: () -> Unit
 ) : PoTokenGenerator {
     private val webView = WebView(context)
     private val poTokenEmitters = mutableListOf<Pair<String, (String) -> Unit>>()
+<<<<<<< HEAD
     private var expirationMs: Long = -1
     // NEWTUBE(pot-wv4): GenerateIT's TTL, for the web-pot-session line
     @Volatile
     private var ttlSecs: Long = -1
     var initError: Throwable? = null
+=======
+    private var initError: Throwable? = null
+    override var expirationMs: Long = -1
+        private set
+>>>>>>> upstream/master
 
     //region Initialization
     init {
@@ -49,9 +57,6 @@ internal class PoTokenWebView private constructor(
         //noinspection SetJavaScriptEnabled we want to use JavaScript!
         webViewSettings.javaScriptEnabled = true
         // MOD: fix AbstractMethodError (Android 8/9)
-        //if (WebViewFeature.isFeatureSupported(WebViewFeature.SAFE_BROWSING_ENABLE)) {
-        //    WebSettingsCompat.setSafeBrowsingEnabled(webViewSettings, false)
-        //}
         setSafeBrowsingEnabled(webViewSettings, false)
 
         webViewSettings.userAgentString = USER_AGENT
@@ -70,9 +75,6 @@ internal class PoTokenWebView private constructor(
 
                     val fmt = "\"${m.message()}\", source: ${m.sourceId()} (${m.lineNumber()})"
                     Log.e(TAG, "This WebView implementation is broken: $fmt")
-
-                    // TODO: not needed anymore?
-                    //isBroken = true
 
                     // Next line cause crashes
                     onInitializationErrorCloseAndCancel(BadWebViewException(fmt))
@@ -179,7 +181,6 @@ internal class PoTokenWebView private constructor(
 
         // MOD: backport Instant.now().plusSeconds
         // leave 10 minutes of margin just to be sure
-        //expirationInstant = Instant.now().plusSeconds(expirationTimeInSeconds - 600)
         expirationMs = System.currentTimeMillis() + ((expirationTimeInSeconds - 600) * 1_000)
         ttlSecs = expirationTimeInSeconds
 
@@ -271,6 +272,7 @@ internal class PoTokenWebView private constructor(
         popPoTokenEmitter(identifier)?.invoke(poToken)
     }
 
+<<<<<<< HEAD
     override fun isExpired(): Boolean {
         // MOD: java.time backport
         //return Instant.now().isAfter(expirationInstant)
@@ -281,6 +283,8 @@ internal class PoTokenWebView private constructor(
     override fun diagnostics(): String =
         PoTokenChallengeInfo(PoTokenChallengeInfo.LEGACY, ttlSecs = ttlSecs).toLogFields()
 
+=======
+>>>>>>> upstream/master
     //endregion
 
     //region Handling multiple emitters
@@ -439,18 +443,6 @@ internal class PoTokenWebView private constructor(
             potWv.initError?.let { throw it }
 
             return potWv
-        }
-
-        /**
-         * Runs [runnable] on the main thread using `Handler(Looper.getMainLooper()).post()`, and
-         * if the `post` fails emits an error on [emitterIfPostFails].
-         */
-        private fun runOnMainThread(
-            runnable: Runnable
-        ) {
-            if (!Handler(Looper.getMainLooper()).post(runnable)) {
-                throw PoTokenException("Could not run on main thread")
-            }
         }
     }
 }

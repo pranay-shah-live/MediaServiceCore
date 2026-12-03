@@ -28,6 +28,14 @@ class YouTubeRemoteControlService implements RemoteControlService {
     @Override
     public String getPairingCode() {
         return getLoungeService().getPairingCode();
+<<<<<<< HEAD
+=======
+    }
+
+    @Override
+    public boolean registerPairingCode(String pairingCode) {
+        return getLoungeService().registerPairingCode(pairingCode);
+>>>>>>> upstream/master
     }
 
     @Override

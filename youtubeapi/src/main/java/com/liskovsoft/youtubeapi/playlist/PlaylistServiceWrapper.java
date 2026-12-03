@@ -73,7 +73,10 @@ public class PlaylistServiceWrapper extends PlaylistService {
     }
 
     private List<PlaylistInfo> getCachedPlaylistInfo(List<PlaylistInfo> playlistsInfos, String videoId) {
+<<<<<<< HEAD
         // Keep remote titles even before the first local playlist group exists.
+=======
+>>>>>>> upstream/master
         mCachedPlaylistInfos = playlistsInfos;
         List<ItemGroup> playlistGroups = PlaylistGroupServiceImpl.getPlaylistGroups();
         if (!playlistGroups.isEmpty()) {
@@ -140,7 +143,7 @@ public class PlaylistServiceWrapper extends PlaylistService {
         ItemGroup playlistGroup = PlaylistGroupServiceImpl.findPlaylistGroup(playlistId);
 
         if (playlistGroup == null) {
-            String title = findTitle(playlistId);
+            String title = findCashedTitle(playlistId);
 
             if (title == null) {
                 return;
@@ -245,7 +248,7 @@ public class PlaylistServiceWrapper extends PlaylistService {
                 || Helpers.equals(item.getPlaylistId(), itemGroup.getId()));
     }
 
-    private String findTitle(String playlistId) {
+    private String findCashedTitle(String playlistId) {
         PlaylistInfo first = Helpers.findFirst(mCachedPlaylistInfos, item -> Helpers.equals(item.getPlaylistId(), playlistId));
 
         return first != null ? first.getTitle() : null;

@@ -5,6 +5,7 @@ import kotlinx.coroutines.runBlocking
 internal object YouTubeInfoExtractor: InfoExtractor() {
     val cache: CacheService = CacheService
 
+<<<<<<< HEAD
     private class PlayerMemo {
         var url: String? = null
         var body: String? = null
@@ -58,6 +59,10 @@ internal object YouTubeInfoExtractor: InfoExtractor() {
         }
 
         return content
+=======
+    fun loadPlayer(playerUrl: String): String = runBlocking {
+        return@runBlocking downloadWebpage(playerUrl, tries = 3, errorMsg = "loadPlayer")
+>>>>>>> upstream/master
     }
 
     fun loadPlayerSilent(playerUrl: String): String? {

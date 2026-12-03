@@ -91,8 +91,20 @@ public class VideoFormat {
     private int mMaxDvrDurationSec;
     @JsonPath("$.isDrc")
     private boolean mIsDrc;
+<<<<<<< HEAD
     @JsonPath("$.loudnessDb")
     private Number mLoudnessDb; // NEWTUBE(loudness): Number, an integral JSON value maps to Integer
+=======
+    @JsonPath("$.isVb")
+    private boolean mIsVb;
+    // A live stream's caption formats (text/mp4) name the caption track they carry
+    @JsonPath("$.captionTrack.displayName")
+    private String mCaptionName;
+    @JsonPath("$.captionTrack.vssId")
+    private String mCaptionVssId;
+    @JsonPath("$.captionTrack.kind")
+    private String mCaptionKind;
+>>>>>>> upstream/master
     private VideoUrlHolder mUrlHolder;
 
     public String getUrl() {
@@ -123,9 +135,14 @@ public class VideoFormat {
         return mIsDrc;
     }
 
+<<<<<<< HEAD
     /** NEWTUBE(loudness): dB relative to the answer's loudness target, null when not given. */
     public Float getLoudnessDb() {
         return mLoudnessDb != null ? mLoudnessDb.floatValue() : null;
+=======
+    public boolean isVb() {
+        return mIsVb;
+>>>>>>> upstream/master
     }
 
     public String getContentLength() {
@@ -162,6 +179,13 @@ public class VideoFormat {
         mXtags = xtags;
     }
 
+<<<<<<< HEAD
+=======
+    public String getAudioTrackId() {
+        return mAudioTrackId;
+    }
+
+>>>>>>> upstream/master
     public boolean isAutoDubbed() {
         return mIsAutoDubbed;
     }
@@ -329,8 +353,15 @@ public class VideoFormat {
     }
 
     /**
-     * TODO: to be removed. Temp SABR fix
+     * Its URL was refused (see FormatUrlRefusedException): the format is the SABR URL's, as when the answer has no URLs (see isBroken)
      */
+    public void clearUrl() {
+        mUrl = null;
+        mCipher = null;
+        mSignatureCipher = null;
+        getUrlHolder().clear();
+    }
+
     public boolean isBroken() {
         return Helpers.allNulls(mUrl, mCipher, mSignatureCipher);
     }

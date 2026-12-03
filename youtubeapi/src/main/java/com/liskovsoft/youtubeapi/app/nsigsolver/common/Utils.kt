@@ -39,6 +39,7 @@ internal fun loadFromCache(fileName: String?): String? {
     if (fileName == null || fileName.length > 50)
         return null
 
+<<<<<<< HEAD
     val cache = FileHelpers.getCacheDir(AppService.instance().context)
 
     return try {
@@ -51,12 +52,16 @@ internal fun loadFromCache(fileName: String?): String? {
     } catch (e: SecurityException) {
         null
     }
+=======
+    return FileHelpers.getFileContents(File(getPersistentDir(), fileName))
+>>>>>>> upstream/master
 }
 
 internal fun persistToCache(fileName: String, content: String) {
     if (fileName.length > 50)
         return
 
+<<<<<<< HEAD
     val cache = FileHelpers.getCacheDir(AppService.instance().context)
 
     if (content.length > MAX_CACHE_ENTRY_BYTES) return
@@ -85,7 +90,12 @@ internal fun clearCacheFile(fileName: String) {
     } catch (e: SecurityException) {
         // Cache maintenance is optional; a failed clear must not become a playback failure.
     }
+=======
+    FileHelpers.stringToFile(content, File(getPersistentDir(), fileName))
+>>>>>>> upstream/master
 }
+
+private fun getPersistentDir() = FileHelpers.getFilesDir(AppService.instance().context)
 
 internal fun formatError(firstMsg: String?, secondMsg: String) = firstMsg?.let { "$it: $secondMsg" } ?: secondMsg
 

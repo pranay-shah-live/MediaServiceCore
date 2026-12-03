@@ -17,7 +17,6 @@ import com.liskovsoft.googlecommon.common.models.auth.info.AccountInt;
 import com.liskovsoft.sharedutils.rx.RxHelper;
 import com.liskovsoft.youtubeapi.service.YouTubeSignInService;
 import com.liskovsoft.googlecommon.service.oauth.YouTubeAccount;
-import com.liskovsoft.youtubeapi.videoinfo.V2.VideoInfoService;
 
 import io.reactivex.rxjava3.core.Observable;
 
@@ -275,8 +274,12 @@ public class YouTubeAccountManager {
     private void onAccountChanged() {
         mSignInService.invalidateCache();
         AppService.instance().invalidateCache(); // regenerate visitor data
+<<<<<<< HEAD
         VideoInfoService.instance().resetInfoType(); // reset to the default format
         VideoInfoService.instance().onAccountChanged(); // no-media evidence is per account
+=======
+        FormatInfoWrapper.resetClient();
+>>>>>>> upstream/master
 
         notifyListeners();
     }

@@ -2,6 +2,7 @@ package com.liskovsoft.youtubeapi.app.potokennp2.misc
 
 import com.liskovsoft.youtubeapi.app.potokennp2.PoTokenProviderImpl
 import com.liskovsoft.youtubeapi.app.potokennp2.core.PoTokenGenerator
+<<<<<<< HEAD
 import com.liskovsoft.youtubeapi.app.potokennp2.generators.PoTokenWebView
 import com.liskovsoft.youtubeapi.app.potokennp2.generators.PoTokenWebView4
 import java.util.Locale
@@ -52,3 +53,8 @@ object PoTokenGeneratorSwitch {
 
     internal fun isV4Selected() = selection == V4
 }
+=======
+import com.liskovsoft.youtubeapi.app.potokennp2.generators.PoTokenWebView4
+
+internal fun selectFactory(): PoTokenGenerator.Factory = PoTokenWebView4
+>>>>>>> upstream/master

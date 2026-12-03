@@ -13,11 +13,11 @@ import org.junit.Test
 
 private const val VIDEO_ID = "K04WmBtVsOs"
 
-class PoTokenProviderImplTest {
+class WebPoTokenProviderTest {
     @Before
     fun setUp() {
         GlobalPreferences.instance(InstrumentationRegistry.getInstrumentation().context)
-        PoTokenProviderImpl.resetCache()
+        WebPoTokenProvider.reset()
     }
 
     @Test
@@ -36,22 +36,44 @@ class PoTokenProviderImplTest {
     }
 
     @Test
-    fun testWebPoTokenIsNotEmpty2() {
-        PoTokenProviderImpl.poTokenFactory = PoTokenWebView3
+    fun testWebPoTokenIsNotEmpty3() {
+        WebPoTokenProvider.poTokenFactory = PoTokenWebView3
 
         assertWebPoTokenLength(124) // SABR pot length
     }
 
     @Test
-    fun testWebPoTokenOnEmptyVideoId2() {
-        PoTokenProviderImpl.poTokenFactory = PoTokenWebView3
+    fun testWebPoTokenOnEmptyVideoId3() {
+        WebPoTokenProvider.poTokenFactory = PoTokenWebView3
 
         assertWebPoTokenOnEmptyVideoId()
     }
 
     @Test
-    fun testPoTokenResponse2() {
-        PoTokenProviderImpl.poTokenFactory = PoTokenWebView3
+    fun testPoTokenResponse3() {
+        WebPoTokenProvider.poTokenFactory = PoTokenWebView3
+
+        assertPoTokenResponse()
+    }
+
+    @Test
+    fun testWebPoTokenIsNotEmpty4() {
+        WebPoTokenProvider.poTokenFactory = PoTokenWebView4
+
+        // NOTE: the new pot is shorter
+        assertWebPoTokenLength(120) // SABR pot length
+    }
+
+    @Test
+    fun testWebPoTokenOnEmptyVideoId4() {
+        WebPoTokenProvider.poTokenFactory = PoTokenWebView4
+
+        assertWebPoTokenOnEmptyVideoId()
+    }
+
+    @Test
+    fun testPoTokenResponse4() {
+        WebPoTokenProvider.poTokenFactory = PoTokenWebView4
 
         assertPoTokenResponse()
     }
@@ -89,20 +111,20 @@ class PoTokenProviderImplTest {
     }
 
     private fun assertWebPoTokenLength(length: Int) {
-        val webClientPoToken = PoTokenProviderImpl.getWebClientPoToken(VIDEO_ID)
+        val webClientPoToken = WebPoTokenProvider.getPoToken(VIDEO_ID)
 
         Assert.assertNotNull("PoToken not empty", webClientPoToken)
         Assert.assertEquals("PoToken length is $length", length, webClientPoToken?.playerRequestPoToken?.length)
     }
 
     private fun assertWebPoTokenIsNotEmpty() {
-        val webClientPoToken = PoTokenProviderImpl.getWebClientPoToken(VIDEO_ID)
+        val webClientPoToken = WebPoTokenProvider.getPoToken(VIDEO_ID)
 
         Assert.assertNotNull("PoToken not empty", webClientPoToken)
     }
 
     private fun assertWebPoTokenOnEmptyVideoId() {
-        val webClientPoToken = PoTokenProviderImpl.getWebClientPoToken("")
+        val webClientPoToken = WebPoTokenProvider.getPoToken("")
 
         Assert.assertNotNull("PoToken not empty", webClientPoToken)
     }
@@ -113,9 +135,9 @@ class PoTokenProviderImplTest {
         val mediaItemDetails: MediaItemFormatInfo =
             YouTubeServiceManager.instance().getMediaItemService().getFormatInfo(videoIdMusic)
 
-        val url = mediaItemDetails.adaptiveFormats[0].url
+        val url = mediaItemDetails.adaptiveFormats[0].url ?: mediaItemDetails.serverAbrStreamingUrl
 
-        val webClientPoToken = PoTokenProviderImpl.getWebClientPoToken(videoIdMusic)
+        val webClientPoToken = WebPoTokenProvider.getPoToken(videoIdMusic)
 
         Assert.assertTrue("Video url is working", TestHelpers.urlExists("$url&pot=${webClientPoToken?.streamingDataPoToken}"))
     }

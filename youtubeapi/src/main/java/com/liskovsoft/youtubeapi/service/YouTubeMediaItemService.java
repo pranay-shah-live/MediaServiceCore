@@ -33,12 +33,17 @@ import com.liskovsoft.youtubeapi.playlist.PlaylistService;
 import com.liskovsoft.youtubeapi.playlist.PlaylistServiceWrapper;
 import com.liskovsoft.youtubeapi.playlistgroups.PlaylistGroupServiceImpl;
 import com.liskovsoft.youtubeapi.service.data.YouTubeMediaItem;
-import com.liskovsoft.youtubeapi.service.data.YouTubeMediaItemFormatInfo;
 import com.liskovsoft.youtubeapi.service.data.YouTubeSponsorSegment;
+import com.liskovsoft.youtubeapi.service.internal.FormatInfoWrapper;
 import com.liskovsoft.youtubeapi.track.TrackingService;
 import com.liskovsoft.youtubeapi.videoinfo.V2.VideoInfoService;
+<<<<<<< HEAD
 import com.liskovsoft.youtubeapi.videoinfo.models.VideoInfo;
 import io.reactivex.rxjava3.core.Observable;
+=======
+
+import io.reactivex.Observable;
+>>>>>>> upstream/master
 
 import java.util.List;
 import java.util.Set;
@@ -51,8 +56,12 @@ import com.liskovsoft.mediaserviceinterfaces.data.MediaFormat;
 
 public class YouTubeMediaItemService implements MediaItemService {
     private static final String TAG = YouTubeMediaItemService.class.getSimpleName();
+<<<<<<< HEAD
     private static volatile YouTubeMediaItemService sInstance;
     private MediaItemFormatInfo mCachedFormatInfo;
+=======
+    private static YouTubeMediaItemService sInstance;
+>>>>>>> upstream/master
 
     // Mobile single-flight for format info. When enabled, concurrent getFormatInfo() calls for the SAME
     // videoId collapse into ONE network fetch (the first caller fetches; the rest block on a per-videoId
@@ -248,6 +257,7 @@ public class YouTubeMediaItemService implements MediaItemService {
 
     @Override
     public MediaItemFormatInfo getFormatInfo(String videoId, String clickTrackingParams) {
+<<<<<<< HEAD
         return getFormatInfo(videoId, clickTrackingParams, null);
     }
 
@@ -422,6 +432,11 @@ public class YouTubeMediaItemService implements MediaItemService {
     //    return formatInfo;
     //}
 
+=======
+        return FormatInfoWrapper.getFormatInfo(videoId, clickTrackingParams);
+    }
+
+>>>>>>> upstream/master
     @Override
     public Observable<MediaItemFormatInfo> getFormatInfoObserve(MediaItem item) {
         if (item == null) {
@@ -561,6 +576,7 @@ public class YouTubeMediaItemService implements MediaItemService {
         }
 
         // Improve the performance by fetching the history data on the second run
+<<<<<<< HEAD
         syncWithAuthFormatIfNeeded(formatInfo);
 
         // NEWTUBE(bench): blocked after the reads, not before them, so a benchmark on the account
@@ -578,6 +594,9 @@ public class YouTubeMediaItemService implements MediaItemService {
         if (shouldBeSynced(formatInfo)) {
             throw new IllegalStateException("Update history error: the format should be synced first");
         }
+=======
+        FormatInfoWrapper.syncWithAuthInfoIfNeeded(formatInfo);
+>>>>>>> upstream/master
 
         getTrackingService().updateWatchTime(
                 formatInfo.getVideoId(), positionSec, Helpers.parseFloat(formatInfo.getLengthSeconds()), formatInfo.getEventId(),
@@ -727,6 +746,7 @@ public class YouTubeMediaItemService implements MediaItemService {
     }
 
     @Override
+<<<<<<< HEAD
     public Observable<FeedbackResult> sendFeedbackObserve(String feedbackToken) {
         return RxHelper.fromCallable(() -> {
             checkSigned();
@@ -736,6 +756,8 @@ public class YouTubeMediaItemService implements MediaItemService {
     }
 
     @Override
+=======
+>>>>>>> upstream/master
     public List<PlaylistInfo> getPlaylistsInfo(String videoId) {
         // NEWTUBE(request-hygiene): /playlist/get_add_to_playlist requires auth - signed-out it
         // 401s on EVERY watch-page open (the player UI polls it for the add-to-playlist button
@@ -937,6 +959,7 @@ public class YouTubeMediaItemService implements MediaItemService {
         return RxHelper.fromCallable(() -> getWatchNextService().getUnlocalizedTitle(videoId));
     }
 
+<<<<<<< HEAD
     public void invalidateCache() {
         mCachedFormatInfo = null;
         mMobileFormatInfoCache.clear();
@@ -1028,6 +1051,8 @@ public class YouTubeMediaItemService implements MediaItemService {
         }
     }
 
+=======
+>>>>>>> upstream/master
     private void checkSigned() {
         getSignInService().checkAuth();
     }
@@ -1075,21 +1100,6 @@ public class YouTubeMediaItemService implements MediaItemService {
     @NonNull
     private static WatchNextService getWatchNextService() {
         return WatchNextServiceWrapper.INSTANCE;
-    }
-
-    private static void syncWithAuthFormatIfNeeded(MediaItemFormatInfo formatInfo) {
-        if (formatInfo == null) {
-            return;
-        }
-
-        if (shouldBeSynced(formatInfo) && !formatInfo.isSynced()) {
-            VideoInfo videoInfo = getVideoInfoService().getAuthVideoInfo(formatInfo.getVideoId(), formatInfo.getClickTrackingParams());
-            formatInfo.sync(YouTubeMediaItemFormatInfo.from(videoInfo));
-        }
-    }
-
-    private static boolean shouldBeSynced(MediaItemFormatInfo formatInfo) {
-        return !formatInfo.isAuth() && !formatInfo.isUnplayable() && getSignInService().isSigned();
     }
 
     private static void syncItem(MediaItem item, MediaItemMetadata metadata) {

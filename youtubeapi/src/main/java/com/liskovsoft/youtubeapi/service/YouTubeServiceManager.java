@@ -1,7 +1,6 @@
 package com.liskovsoft.youtubeapi.service;
 
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 
 import com.liskovsoft.mediaserviceinterfaces.ChannelGroupService;
 import com.liskovsoft.mediaserviceinterfaces.CastSenderService;
@@ -16,10 +15,11 @@ import com.liskovsoft.mediaserviceinterfaces.SignInService;
 import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.sharedutils.rx.RxHelper;
 import com.liskovsoft.youtubeapi.app.AppService;
+import com.liskovsoft.youtubeapi.app.ReloadPlaybackGate;
 import com.liskovsoft.youtubeapi.channelgroups.ChannelGroupServiceImpl;
 import com.liskovsoft.googlecommon.common.locale.LocaleManager;
+import com.liskovsoft.youtubeapi.service.internal.FormatInfoWrapper;
 import com.liskovsoft.youtubeapi.service.internal.MediaServiceData;
-import com.liskovsoft.youtubeapi.videoinfo.V2.VideoInfoService;
 
 import io.reactivex.rxjava3.disposables.Disposable;
 
@@ -96,33 +96,56 @@ public class YouTubeServiceManager implements ServiceManager {
         getYouTubeSignInService().invalidateCache(); // sections infinite loading fix (request timed out fix)
         getAppService().invalidateCache();
         //AppService.instance().invalidateVisitorData();
-        getYouTubeMediaItemService().invalidateCache();
-        getVideoInfoService().resetInfoType();
+        FormatInfoWrapper.invalidateCache();
+        FormatInfoWrapper.resetClient();
     }
 
     @Override
-    public void refreshCacheIfNeeded() {
-        refreshCacheIfNeededInt();
+    public void invalidateFormatCache() {
+        FormatInfoWrapper.invalidateCache();
     }
 
     @Override
-    public void applyNoPlaybackFix() {
-        getYouTubeMediaItemService().invalidateCache();
-        getVideoInfoService().switchNextFormat();
-    }
-
-    @Override
-    public void applySubtitleFix() {
-        getYouTubeMediaItemService().invalidateCache();
-        getVideoInfoService().switchNextSubtitle();
-    }
-
-    private void refreshCacheIfNeededInt() {
+    public void warmUpCacheIfNeeded() {
         if (RxHelper.isAnyActionRunning(mRefreshCoreDataAction)) {
             return;
         }
 
-        mRefreshCoreDataAction = RxHelper.execute(RxHelper.fromRunnable(getAppService()::refreshCacheIfNeeded));
+        mRefreshCoreDataAction =
+                RxHelper.execute(RxHelper.fromRunnable(() -> getAppService().warmUpCacheIfNeeded(FormatInfoWrapper.getActualClient())));
+    }
+
+    @Override
+    public void switchNextClient() {
+        FormatInfoWrapper.invalidateCache();
+        FormatInfoWrapper.switchNextClient(false);
+    }
+
+    @Override
+    public void switchNextClientNow() {
+        FormatInfoWrapper.invalidateCache();
+        FormatInfoWrapper.switchNextClient(true);
+    }
+
+    @Override
+    public void switchNextSubsFormat() {
+        FormatInfoWrapper.invalidateCache();
+        FormatInfoWrapper.switchNextSubtitle();
+    }
+
+    /**
+     * SABR server sent ReloadPlayerResponse and won't send any media until the player response is re-fetched.<br/>
+     * The next player request for this video will include the token (reloadPlaybackContext).
+     */
+    @Override
+    public void reloadPlayerResponse(String videoId, String reloadPlaybackToken) {
+        FormatInfoWrapper.invalidateCache();
+        ReloadPlaybackGate.setToken(videoId, reloadPlaybackToken);
+    }
+
+    @Override
+    public void allowRestrictedVideos(boolean allow) {
+        FormatInfoWrapper.allowRestrictedVideos(allow);
     }
 
     @NonNull
@@ -161,11 +184,6 @@ public class YouTubeServiceManager implements ServiceManager {
     }
 
     @NonNull
-    private static VideoInfoService getVideoInfoService() {
-        return VideoInfoService.instance();
-    }
-
-    @NonNull
     private static AppService getAppService() {
         return AppService.instance();
     }
@@ -180,7 +198,7 @@ public class YouTubeServiceManager implements ServiceManager {
         return ChannelGroupServiceImpl.INSTANCE;
     }
 
-    @Nullable
+    @NonNull
     private static MediaServiceData getMediaServiceData() {
         return MediaServiceData.instance();
     }

@@ -297,6 +297,17 @@ public final class YouTubeHelper {
     }
 
     /**
+<<<<<<< HEAD
+=======
+     * New YT implementation of CPN
+     */
+    @NonNull
+    public static String generateCPNParameter2() {
+        return RandomStringFromAlphabetGenerator.generate2(16);
+    }
+
+    /**
+>>>>>>> upstream/master
      * Converts a SABR track description to the app's internal format
      * @param audioTrackId lang/id (4 - original, 2 - descriptive aka audio description)
      * @param isAutoDubbed ai dubbed

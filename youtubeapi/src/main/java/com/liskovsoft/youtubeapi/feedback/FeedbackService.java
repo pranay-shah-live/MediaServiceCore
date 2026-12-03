@@ -34,6 +34,7 @@ public class FeedbackService {
         Call<FeedbackResponse> wrapper = mFeedbackApi.setNotInterested(
                 FeedbackApiHelper.getNotInterestedQuery(feedbackToken));
         RetrofitHelper.get(wrapper); // ignore result
+<<<<<<< HEAD
         // The same feedback endpoint removes history entries. A later replay must be
         // allowed to create a new record instead of reusing the removed one.
         TrackingService.instance().clearCache();
@@ -61,6 +62,10 @@ public class FeedbackService {
                 return processed;
             }
         };
+=======
+
+        TrackingService.instance().clearCache(); // fix when a user removed video from history and then play it immediately
+>>>>>>> upstream/master
     }
 
     public FeedbackReasons getReasons(String feedbackToken) {

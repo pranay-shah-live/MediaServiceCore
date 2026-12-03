@@ -1,5 +1,7 @@
 package com.liskovsoft.youtubeapi.innertube.utils
 
+import com.liskovsoft.googlecommon.common.helpers.DefaultHeaders
+
 internal object URLS {
     const val YT_BASE = "https://www.youtube.com"
     const val YT_MUSIC_BASE = "https://music.youtube.com"
@@ -20,6 +22,7 @@ internal object URLS {
 }
 
 internal object CLIENTS {
+<<<<<<< HEAD
     // NEWTUBE(client-freshness): kept in step with yt-dlp's INNERTUBE_CLIENTS (see _base.py). A
     // clientVersion months behind the real app is a cheap bot signal, and on 2026-07-27 the Pixel-9
     // round measured every stale anonymous client under a permanent "confirm you're not a bot"
@@ -35,6 +38,17 @@ internal object CLIENTS {
         OS_NAME = "iOS",
         OS_VERSION = "18.3.2.22D82"
     )
+=======
+    //val IOS = CLIENT(
+    //    NAME = "iOS",
+    //    VERSION = "20.11.6",
+    //    USER_AGENT = "com.google.ios.youtube/20.11.6 (iPhone10,4; U; CPU iOS 16_7_7 like Mac OS X)",
+    //    DEVICE_MAKE = "Apple",
+    //    DEVICE_MODEL = "iPhone10,4",
+    //    OS_NAME = "iOS",
+    //    OS_VERSION = "16.7.7.20H330"
+    //)
+>>>>>>> upstream/master
 
     //val IOS = CLIENT(
     //    NAME = "iOS",
@@ -46,40 +60,123 @@ internal object CLIENTS {
     //    OS_VERSION = "17.5.1.21F90"
     //)
 
+    val IOS = CLIENT(
+        NAME = "iOS",
+        VERSION = "21.26.4",
+        USER_AGENT = "com.google.ios.youtube/21.26.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)",
+        DEVICE_MAKE = "Apple",
+        DEVICE_MODEL = "iPhone16,2",
+        OS_NAME = "iPhone",
+        OS_VERSION = "18.3.2.22D82"
+    )
+
+    val VISIONOS = CLIENT(
+        NAME = "VISIONOS",
+        VERSION = "1.02",
+        USER_AGENT = "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15",
+        DEVICE_MAKE = "Apple",
+        DEVICE_MODEL = "RealityDevice17,1",
+        OS_NAME = "visionOS",
+        OS_VERSION = "26.5.23O471"
+    )
+
     val WEB = CLIENT(
         NAME = "WEB",
+<<<<<<< HEAD
         VERSION = "2.20260708.00.00",
+=======
+        VERSION = "2.20260907.06.00",
+>>>>>>> upstream/master
         API_KEY = "AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8",
         API_VERSION = "v1",
         STATIC_VISITOR_ID = "6zpwvWUNAco",
-        SUGG_EXP_ID = "ytzpb5_e2,ytpo.bo.lqp.elu=1,ytpo.bo.lqp.ecsc=1,ytpo.bo.lqp.mcsc=3,ytpo.bo.lqp.mec=1,ytpo.bo.lqp.rw=0.8,ytpo.bo.lqp.fw=0.2,ytpo.bo.lqp.szp=1,ytpo.bo.lqp.mz=3,ytpo.bo.lqp.al=en_us,ytpo.bo.lqp.zrm=1,ytpo.bo.lqp.er=1,ytpo.bo.ro.erl=1,ytpo.bo.ro.mlus=3,ytpo.bo.ro.erls=3,ytpo.bo.qfo.mlus=3,ytzprp.ppp.e=1,ytzprp.ppp.st=772,ytzprp.ppp.p=5"
+        SUGG_EXP_ID = "ytzpb5_e2,ytpo.bo.lqp.elu=1,ytpo.bo.lqp.ecsc=1,ytpo.bo.lqp.mcsc=3,ytpo.bo.lqp.mec=1,ytpo.bo.lqp.rw=0.8,ytpo.bo.lqp.fw=0.2,ytpo.bo.lqp.szp=1,ytpo.bo.lqp.mz=3,ytpo.bo.lqp.al=en_us,ytpo.bo.lqp.zrm=1,ytpo.bo.lqp.er=1,ytpo.bo.ro.erl=1,ytpo.bo.ro.mlus=3,ytpo.bo.ro.erls=3,ytpo.bo.qfo.mlus=3,ytzprp.ppp.e=1,ytzprp.ppp.st=772,ytzprp.ppp.p=5",
+        USER_AGENT = DefaultHeaders.USER_AGENT_WEB,
+        REFERER = "https://www.youtube.com"
     )
 
+<<<<<<< HEAD
     val MWEB = CLIENT(
         NAME = "MWEB",
         VERSION = "2.20260708.05.00",
         API_VERSION = "v1"
+=======
+    val WEB_EMBEDDED = CLIENT(
+        NAME = "WEB_EMBEDDED_PLAYER",
+        VERSION = "2.20260908.01.00",
+        API_KEY = "AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8",
+        API_VERSION = "v1",
+        STATIC_VISITOR_ID = "6zpwvWUNAco",
+        USER_AGENT = DefaultHeaders.USER_AGENT_SAFARI,
+        REFERER = "https://www.youtube.com"
+    )
+
+    val WEB_SAFARI = CLIENT(
+        NAME = "WEB",
+        VERSION = "2.20260907.06.00",
+        API_VERSION = "v1",
+        USER_AGENT = DefaultHeaders.USER_AGENT_SAFARI,
+        REFERER = "https://www.youtube.com"
+>>>>>>> upstream/master
     )
 
     val WEB_KIDS = CLIENT(
         NAME = "WEB_KIDS",
-        VERSION = "2.20260205.00.00"
+        VERSION = "2.20260205.00.00",
+        USER_AGENT = DefaultHeaders.USER_AGENT_WEB
+    )
+
+    val WEB_CREATOR = CLIENT(
+        NAME = "WEB_CREATOR",
+        VERSION = "1.20241203.01.00",
+        API_KEY = "AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8",
+        API_VERSION = "v1",
+        STATIC_VISITOR_ID = "6zpwvWUNAco",
+        USER_AGENT = DefaultHeaders.USER_AGENT_WEB,
+        REFERER = "https://studio.youtube.com"
+    )
+
+    val MWEB = CLIENT(
+        NAME = "MWEB",
+        VERSION = "2.20260907.05.00",
+        API_VERSION = "v1",
+        // mweb previously did not require PO Token with this UA
+        USER_AGENT = DefaultHeaders.USER_AGENT_MOBILE_WEB,
+        REFERER = "https://m.youtube.com"
     )
 
     val YTMUSIC = CLIENT(
         NAME = "WEB_REMIX",
-        VERSION = "1.20250219.01.00"
+        VERSION = "1.20260707.12.00",
+        USER_AGENT = DefaultHeaders.USER_AGENT_WEB,
+        REFERER = "https://music.youtube.com"
     )
 
+<<<<<<< HEAD
     // yt-dlp pins the ANDROID profile to an Android 11 / SDK 30 device; the SDK, osVersion and UA
     // must agree with each other or the context contradicts itself.
+=======
+    //val ANDROID = CLIENT(
+    //    NAME = "ANDROID",
+    //    VERSION = "21.03.36",
+    //    OS_NAME = "Android",
+    //    SDK_VERSION = 36,
+    //    OS_VERSION = "16",
+    //    USER_AGENT = "com.google.android.youtube/21.03.36(Linux; U; Android 16; en_US; SM-S908E Build/TP1A.220624.014) gzip"
+    //)
+
+>>>>>>> upstream/master
     val ANDROID = CLIENT(
         NAME = "ANDROID",
         VERSION = "21.26.364",
         OS_NAME = "Android",
         SDK_VERSION = 30,
         OS_VERSION = "11",
+<<<<<<< HEAD
         USER_AGENT = "com.google.android.youtube/21.26.364 (Linux; U; Android 11) gzip"
+=======
+        USER_AGENT = DefaultHeaders.USER_AGENT_ANDROID
+>>>>>>> upstream/master
     )
 
     // "Made for kids" videos aren't available with this client
@@ -116,30 +213,64 @@ internal object CLIENTS {
 
     val YTSTUDIO_ANDROID = CLIENT(
         NAME = "ANDROID_CREATOR",
-        VERSION = "22.43.101"
+        VERSION = "22.43.101",
+        USER_AGENT = DefaultHeaders.USER_AGENT_ANDROID
     )
 
     val YTMUSIC_ANDROID = CLIENT(
         NAME = "ANDROID_MUSIC",
-        VERSION = "5.34.51"
+        VERSION = "5.34.51",
+        USER_AGENT = DefaultHeaders.USER_AGENT_ANDROID
     )
 
     val TV = CLIENT(
         NAME = "TVHTML5",
+<<<<<<< HEAD
         VERSION = "7.20260707.07.00",
         USER_AGENT = "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/25.lts.30.1034943-gold (unlike Gecko), Unknown_TV_Unknown_0/Unknown (Unknown, Unknown)"
+=======
+        VERSION = "7.20260901.15.00",
+        // See: https://github.com/youtube/cobalt/blob/main/cobalt/browser/user_agent/user_agent_platform_info.cc#L506
+        //USER_AGENT = "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/25.lts.30.1034943-gold (unlike Gecko), Unknown_TV_Unknown_0/Unknown (Unknown, Unknown)",
+        USER_AGENT = DefaultHeaders.USER_AGENT_TV,
+        REFERER = "https://www.youtube.com/tv"
+    )
+
+    val TV_DOWNGRADED = CLIENT(
+        NAME = "TVHTML5",
+        VERSION = "5.20260901",
+        //USER_AGENT = "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version",
+        USER_AGENT = DefaultHeaders.USER_AGENT_TV_DOWNGRADED,
+        REFERER = "https://www.youtube.com/tv"
+    )
+
+    val TV_SAMSUNG = CLIENT(
+        NAME = "TVHTML5",
+        VERSION = "5.20260707",
+        OS_NAME = "Tizen",
+        OS_VERSION = "2.4.0",
+        DEVICE_MAKE = "Samsung",
+        DEVICE_MODEL = "UKS9800",
+        USER_AGENT = "Mozilla/5.0 (SMART-TV; Linux; Tizen 2.4.0) AppleWebKit/538.1 (KHTML, like Gecko) Version/2.4.0 TV Safari/538.1",
+        REFERER = "https://www.youtube.com/tv"
+>>>>>>> upstream/master
     )
 
     val TV_SIMPLY = CLIENT(
         NAME = "TVHTML5_SIMPLY",
-        VERSION = "1.0"
+        VERSION = "1.0",
+        USER_AGENT = DefaultHeaders.USER_AGENT_TV,
+        REFERER = "https://www.youtube.com/tv"
     )
 
     val TV_EMBEDDED = CLIENT(
         NAME = "TVHTML5_SIMPLY_EMBEDDED_PLAYER",
-        VERSION = "2.0"
+        VERSION = "2.0",
+        USER_AGENT = DefaultHeaders.USER_AGENT_TV,
+        REFERER = "https://www.youtube.com/tv"
     )
 
+<<<<<<< HEAD
     val WEB_EMBEDDED = CLIENT(
         NAME = "WEB_EMBEDDED_PLAYER",
         VERSION = "2.20260708.00.00",
@@ -154,10 +285,19 @@ internal object CLIENTS {
         API_KEY = "AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8",
         API_VERSION = "v1",
         STATIC_VISITOR_ID = "6zpwvWUNAco"
+=======
+    // NOTE: TV KIDS not exists anymore. It has been merged with TV client!
+    val TV_KIDS = CLIENT(
+        NAME = "TVHTML5_KIDS",
+        VERSION = "3.20231113.03.00",
+        USER_AGENT = DefaultHeaders.USER_AGENT_TV,
+        REFERER = "https://www.youtube.com/tv/kids"
+>>>>>>> upstream/master
     )
 
     val ALl = mapOf(
         "IOS" to IOS,
+        "VISIONOS" to VISIONOS,
         "WEB" to WEB,
         "MWEB" to MWEB,
         "WEB_KIDS" to WEB_KIDS,
@@ -168,8 +308,10 @@ internal object CLIENTS {
         "YTSTUDIO_ANDROID" to YTSTUDIO_ANDROID,
         "YTMUSIC_ANDROID" to YTMUSIC_ANDROID,
         "TV" to TV,
+        "TV_DOWNGRADED" to TV_DOWNGRADED,
         "TV_SIMPLY" to TV_SIMPLY,
         "TV_EMBEDDED" to TV_EMBEDDED,
+        "TV_KIDS" to TV_KIDS,
         "WEB_EMBEDDED" to WEB_EMBEDDED,
         "WEB_CREATOR" to WEB_CREATOR
     )
@@ -181,13 +323,14 @@ internal data class CLIENT(
     val SDK_VERSION: Int? = null,
     val DEVICE_MAKE: String? = null,
     val DEVICE_MODEL: String? = null,
-    val USER_AGENT: String? = null,
+    val USER_AGENT: String,
     val OS_NAME: String? = null,
     val OS_VERSION: String? = null,
     val API_KEY: String? = null,
     val API_VERSION: String = "v1",
     val STATIC_VISITOR_ID: String? = null,
-    val SUGG_EXP_ID: String? = null
+    val SUGG_EXP_ID: String? = null,
+    val REFERER: String? = null
 )
 
 /**
@@ -195,6 +338,7 @@ internal data class CLIENT(
  */
 internal val CLIENT_NAME_IDS: Map<String, String> = mapOf(
     "iOS" to "5",
+    "VISIONOS" to "101",
     "WEB" to "1",
     "MWEB" to "2",
     "WEB_KIDS" to "76",
@@ -226,6 +370,7 @@ internal val INNERTUBE_HEADERS_BASE: Map<String, String> = mapOf(
 
 internal val SUPPORTED_CLIENTS = listOf(
     "IOS",
+    "VISIONOS",
     "WEB",
     "MWEB",
     "YTKIDS",
@@ -235,8 +380,10 @@ internal val SUPPORTED_CLIENTS = listOf(
     "YTSTUDIO_ANDROID",
     "YTMUSIC_ANDROID",
     "TV",
+    "TV_DOWNGRADED",
     "TV_SIMPLY",
     "TV_EMBEDDED",
+    "TV_KIDS",
     "WEB_EMBEDDED",
     "WEB_CREATOR"
 )

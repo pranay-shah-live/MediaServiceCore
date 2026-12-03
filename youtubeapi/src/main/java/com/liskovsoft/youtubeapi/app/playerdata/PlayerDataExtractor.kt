@@ -1,5 +1,6 @@
 package com.liskovsoft.youtubeapi.app.playerdata
 
+<<<<<<< HEAD
 import com.eclipsesource.v8.V8ScriptExecutionException
 import com.liskovsoft.googlecommon.common.helpers.YouTubeHelper
 import com.liskovsoft.sharedutils.helpers.Helpers
@@ -295,3 +296,15 @@ internal class PlayerDataExtractor @JvmOverloads constructor(
         }
     }
 }
+=======
+internal interface PlayerDataExtractor {
+    fun extractNSig(nParam: String): String?
+    fun extractSig(sParams: List<String?>): List<String?>?
+    fun bulkSigExtract(nParams: List<String?>?, sParams: List<String?>?): Pair<List<String?>?, List<String?>?>
+    fun createClientPlaybackNonce(): String?
+    fun getSignatureTimestamp(): String?
+    fun setSignatureTimestamp(timestamp: String)
+    fun validate(): Boolean
+    val playerUrl: String
+}
+>>>>>>> upstream/master

@@ -133,7 +133,8 @@ internal data class ButtonContentWrapper(
     val toggleButtonRenderer: ToggleButtonRenderer?,
     val buttonRenderer: ButtonRenderer?,
     val musicPlayButtonRenderer: MusicPlayButtonRenderer?,
-    val likeButtonRenderer: LikeButtonRenderer?
+    val likeButtonRenderer: LikeButtonRenderer?,
+    val subscribeButtonRenderer: SubscribeButtonRenderer?
 )
 
 internal data class ButtonRenderer(
@@ -634,7 +635,11 @@ internal data class ThumbnailOverlayItem(
     data class ThumbnailOverlayTimeStatusRenderer(
         val text: TextItem?,
         val style: String?,
+<<<<<<< HEAD
         val icon: IconItem? // MEETUBE(music pill): "AUDIO" on a music video
+=======
+        val icon: IconItem?
+>>>>>>> upstream/master
     )
 
     data class ThumbnailOverlayResumePlaybackRenderer(

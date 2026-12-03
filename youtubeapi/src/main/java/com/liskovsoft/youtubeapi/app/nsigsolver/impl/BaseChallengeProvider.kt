@@ -16,8 +16,8 @@ import com.liskovsoft.youtubeapi.app.nsigsolver.runtime.SolverMemo
 import com.liskovsoft.youtubeapi.app.nsigsolver.runtime.SolverOutput
 import com.liskovsoft.youtubeapi.app.nsigsolver.runtime.V8Lane
 
-internal object V8ChallengeProvider: JsRuntimeChalBaseJCP() {
-    private val tag = V8ChallengeProvider::class.simpleName
+internal abstract class BaseChallengeProvider: JsRuntimeChalBaseJCP() {
+    private val tag = BaseChallengeProvider::class.simpleName
     private val v8NpmLibFilename = listOf("${libPrefix}polyfill.js", "${libPrefix}meriyah-6.1.4.min.js", "${libPrefix}astring-1.9.0.min.js")
     private var v8Runtime: V8? = null
     /**
@@ -529,6 +529,7 @@ internal object V8ChallengeProvider: JsRuntimeChalBaseJCP() {
         v8Runtime = null
         runtimeReleases++
     }
+<<<<<<< HEAD:youtubeapi/src/main/java/com/liskovsoft/youtubeapi/app/nsigsolver/impl/V8ChallengeProvider.kt
 
     fun warmup() {
         lane.warmup("init", null) {
@@ -563,6 +564,8 @@ internal object V8ChallengeProvider: JsRuntimeChalBaseJCP() {
             initRuntime()
         }
     }
+=======
+>>>>>>> upstream/master:youtubeapi/src/main/java/com/liskovsoft/youtubeapi/app/nsigsolver/impl/BaseChallengeProvider.kt
 
     private fun shutdownIfNeeded() {
         // NOTE: Possible Invalid thread access if using RxHelper runAsync

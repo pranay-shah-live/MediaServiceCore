@@ -14,7 +14,11 @@ public interface ServiceManager {
     NotificationsService getNotificationsService();
     ChannelGroupService getChannelGroupService();
     void invalidateCache();
-    void refreshCacheIfNeeded();
-    void applyNoPlaybackFix();
-    void applySubtitleFix();
+    void invalidateFormatCache();
+    void warmUpCacheIfNeeded();
+    void switchNextClient();
+    void switchNextClientNow();
+    void switchNextSubsFormat();
+    void reloadPlayerResponse(String videoId, String reloadPlaybackToken);
+    void allowRestrictedVideos(boolean allow);
 }

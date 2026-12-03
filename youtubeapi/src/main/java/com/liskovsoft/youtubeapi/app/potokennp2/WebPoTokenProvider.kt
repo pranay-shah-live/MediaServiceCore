@@ -1,11 +1,13 @@
 package com.liskovsoft.youtubeapi.app.potokennp2
 
-import com.liskovsoft.youtubeapi.app.potokennp2.core.PoTokenProvider
 import com.liskovsoft.youtubeapi.app.potokennp2.core.PoTokenResult
+<<<<<<< HEAD:youtubeapi/src/main/java/com/liskovsoft/youtubeapi/app/potokennp2/PoTokenProviderImpl.kt
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import com.liskovsoft.googlecommon.common.helpers.VisitorFingerprint
+=======
+>>>>>>> upstream/master:youtubeapi/src/main/java/com/liskovsoft/youtubeapi/app/potokennp2/WebPoTokenProvider.kt
 import com.liskovsoft.sharedutils.helpers.DeviceHelpers
 import com.liskovsoft.sharedutils.mylogger.Log
 import com.liskovsoft.youtubeapi.app.AppService
@@ -14,13 +16,13 @@ import com.liskovsoft.youtubeapi.app.potokennp2.generators.PoTokenWebView
 import com.liskovsoft.youtubeapi.app.potokennp2.core.BadWebViewException
 import com.liskovsoft.youtubeapi.app.potokennp2.core.PoTokenException
 import com.liskovsoft.youtubeapi.app.potokennp2.core.PoTokenGenerator
+import com.liskovsoft.youtubeapi.app.potokennp2.misc.runOnMainThreadSync
 import com.liskovsoft.youtubeapi.app.potokennp2.visitor.VisitorService
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 
-internal object PoTokenProviderImpl : PoTokenProvider {
-    val TAG = PoTokenProviderImpl::class.simpleName
+internal object WebPoTokenProvider {
+    val TAG = WebPoTokenProvider::class.simpleName
     private val webViewSupported by lazy { DeviceHelpers.isWebViewSupported() }
+    @Volatile
     private var webViewBadImpl = false // whether the system has a bad WebView implementation
 
     private object WebPoTokenGenLock
@@ -29,6 +31,7 @@ internal object PoTokenProviderImpl : PoTokenProvider {
     private var webPoTokenVisitorData: String? = null
     private var webPoTokenStreamingPot: String? = null
     private var webPoTokenGenerator: PoTokenGenerator? = null
+<<<<<<< HEAD:youtubeapi/src/main/java/com/liskovsoft/youtubeapi/app/potokennp2/PoTokenProviderImpl.kt
     // When the current session finished building (elapsedRealtime), for the web-pot-session line.
     private var webPoTokenSessionBuiltAtMs: Long = -1
     
@@ -77,11 +80,20 @@ internal object PoTokenProviderImpl : PoTokenProvider {
 
     override fun getWebClientPoToken(videoId: String): PoTokenResult? {
         if (!isWebPotSupported) {
+=======
+    @Volatile
+    private var expirationMs: Long = -1
+    
+    var poTokenFactory: PoTokenGenerator.Factory? = null
+    
+    fun getPoToken(videoId: String): PoTokenResult? {
+        if (!isPotSupported()) {
+>>>>>>> upstream/master:youtubeapi/src/main/java/com/liskovsoft/youtubeapi/app/potokennp2/WebPoTokenProvider.kt
             return null
         }
 
         try {
-            return getWebClientPoToken(videoId = videoId, forceRecreate = false)
+            return getPoToken(videoId = videoId, forceRecreate = false)
         } catch (e: RuntimeException) {
             // RxJava's Single wraps exceptions into RuntimeErrors, so we need to unwrap them here
             when (val cause = e.cause) {
@@ -109,14 +121,14 @@ internal object PoTokenProviderImpl : PoTokenProvider {
      * case the current [webPoTokenGenerator] threw an error last time
      * [PoTokenGenerator.generatePoToken] was called
      */
-    private fun getWebClientPoToken(videoId: String, forceRecreate: Boolean): PoTokenResult {
+    private fun getPoToken(videoId: String, forceRecreate: Boolean): PoTokenResult {
         // just a helper class since Kotlin does not have builtin support for 4-tuples
         data class Quadruple<T1, T2, T3, T4>(val t1: T1, val t2: T2, val t3: T3, val t4: T4)
 
         val (poTokenGenerator, visitorData, streamingPot, hasBeenRecreated) =
             synchronized(WebPoTokenGenLock) {
                 val shouldRecreate = webPoTokenGenerator == null || webPoTokenVisitorData == null || webPoTokenStreamingPot == null ||
-                   forceRecreate || webPoTokenGenerator!!.isExpired()
+                   forceRecreate || isPotExpired()
 
                 if (shouldRecreate) {
                     // NEWTUBE(visitor): why this session is being (re)built, captured before the
@@ -164,31 +176,15 @@ internal object PoTokenProviderImpl : PoTokenProvider {
                         webPoTokenVisitorData = persistent ?: VisitorService.getVisitorData()
                     }
 
-                    val latch = if (webPoTokenGenerator != null) CountDownLatch(1) else null
-
                     // close the current webPoTokenGenerator on the main thread
-                    webPoTokenGenerator?.let {
-                        Handler(Looper.getMainLooper()).post {
-                            try {
-                                it.close()
-                            } catch (_: Exception) {
-                                // NullPointerException: android.webkit.WebViewClassic.clearHistory (WebViewClassic.java:3670)
-                            } finally {
-                                latch?.countDown()
-                            }
-                        }
-                    }
-
-                    latch?.await(3, TimeUnit.SECONDS)
-
-                    //// create a new webPoTokenGenerator
-                    //webPoTokenGenerator = (poTokenFactory ?: PoTokenWebView)
-                    //    .newPoTokenGenerator(AppService.instance().context)
+                    // Fixes NullPointerException: android.webkit.WebViewClassic.clearHistory (WebViewClassic.java:3670)
+                    release()
 
                     // NEWTUBE(pot-wv4): set when the selected generator failed and PoTokenWebView was
                     // built instead, so the session line says it is the fallback.
                     var fallbackFields = ""
 
+<<<<<<< HEAD:youtubeapi/src/main/java/com/liskovsoft/youtubeapi/app/potokennp2/PoTokenProviderImpl.kt
                     try {
                         // create a new webPoTokenGenerator
                         val context = AppService.instance().context
@@ -230,6 +226,14 @@ internal object PoTokenProviderImpl : PoTokenProvider {
                                 + webPoTokenGenerator!!.diagnostics()
                                 + " potLen=" + webPoTokenStreamingPot!!.length
                                 + fallbackFields)
+=======
+                    expirationMs = webPoTokenGenerator!!.expirationMs
+
+                    // The streaming poToken needs to be generated exactly once before generating
+                    // any other (player) tokens.
+                    webPoTokenStreamingPot = webPoTokenGenerator!!
+                        .generatePoToken(webPoTokenVisitorData!!)
+>>>>>>> upstream/master:youtubeapi/src/main/java/com/liskovsoft/youtubeapi/app/potokennp2/WebPoTokenProvider.kt
                 }
 
                 return@synchronized Quadruple(
@@ -263,9 +267,13 @@ internal object PoTokenProviderImpl : PoTokenProvider {
                 // this might happen for example if NewPipe goes in the background and the WebView
                 // content is lost
                 Log.e(TAG, "Failed to obtain poToken, retrying", throwable)
+<<<<<<< HEAD:youtubeapi/src/main/java/com/liskovsoft/youtubeapi/app/potokennp2/PoTokenProviderImpl.kt
                 android.util.Log.w("NetPath", "web-pot-session player-mint-failed error="
                         + throwable.javaClass.simpleName + " action=recreate")
                 return getWebClientPoToken(videoId = videoId, forceRecreate = true)
+=======
+                return getPoToken(videoId = videoId, forceRecreate = true)
+>>>>>>> upstream/master:youtubeapi/src/main/java/com/liskovsoft/youtubeapi/app/potokennp2/WebPoTokenProvider.kt
             }
         }
 
@@ -278,6 +286,7 @@ internal object PoTokenProviderImpl : PoTokenProvider {
         return PoTokenResult(videoId, visitorData, playerPot, streamingPot)
     }
 
+<<<<<<< HEAD:youtubeapi/src/main/java/com/liskovsoft/youtubeapi/app/potokennp2/PoTokenProviderImpl.kt
     /**
      * NEWTUBE(visitor): one secret-free NetPath line per web-pot session (re)build, so a future
      * natural bot wall can be read against the token context instead of guessed at: why the
@@ -302,11 +311,23 @@ internal object PoTokenProviderImpl : PoTokenProvider {
     }
 
     override fun getWebEmbedClientPoToken(videoId: String): PoTokenResult? = null
+=======
+    fun isPotExpired() = System.currentTimeMillis() > expirationMs
+>>>>>>> upstream/master:youtubeapi/src/main/java/com/liskovsoft/youtubeapi/app/potokennp2/WebPoTokenProvider.kt
 
-    override fun getAndroidClientPoToken(videoId: String): PoTokenResult? = null
+    fun isPotSupported() = webViewSupported && !webViewBadImpl
 
-    override fun getIosClientPoToken(videoId: String): PoTokenResult? = null
+    /** Clears all state, including the generator and cached tokens. The next call regenerates everything. */
+    fun reset() {
+        synchronized(WebPoTokenGenLock) {
+            webPoTokenVisitorData = null
+            webPoTokenStreamingPot = null
+            expirationMs = -1
+            release()
+        }
+    }
 
+<<<<<<< HEAD:youtubeapi/src/main/java/com/liskovsoft/youtubeapi/app/potokennp2/PoTokenProviderImpl.kt
     override fun isWebPotExpired() = isWebPotSupported && webPoTokenGenerator?.isExpired() ?: true
 
     override fun isWebPotSupported() = webViewSupported && !webViewBadImpl
@@ -315,6 +336,15 @@ internal object PoTokenProviderImpl : PoTokenProvider {
         visitorGeneration++
         webPoTokenVisitorData = null
         webPoTokenStreamingPot = null
+=======
+    /** Frees the generator to reduce memory. Cached values are kept; the generator is recreated on demand. */
+    fun release() {
+        synchronized(WebPoTokenGenLock) {
+            val old = webPoTokenGenerator
+            webPoTokenGenerator = null
+            old?.let { runOnMainThreadSync(3) { it.close() } }
+        }
+>>>>>>> upstream/master:youtubeapi/src/main/java/com/liskovsoft/youtubeapi/app/potokennp2/WebPoTokenProvider.kt
     }
 }
 

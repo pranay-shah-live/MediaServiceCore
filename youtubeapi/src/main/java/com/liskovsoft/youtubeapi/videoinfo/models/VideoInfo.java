@@ -11,6 +11,7 @@ import com.liskovsoft.googlecommon.common.helpers.ServiceHelper;
 import com.liskovsoft.googlecommon.common.models.V2.TextItem;
 import com.liskovsoft.youtubeapi.browse.v1.models.guide.TrackingParam;
 import com.liskovsoft.youtubeapi.common.helpers.AppClient;
+import com.liskovsoft.youtubeapi.service.internal.MediaServiceData;
 import com.liskovsoft.youtubeapi.videoinfo.models.formats.AdaptiveVideoFormat;
 import com.liskovsoft.youtubeapi.videoinfo.models.formats.RegularVideoFormat;
 
@@ -22,6 +23,10 @@ public class VideoInfo {
     private static final String PARAM_VM = "vm";
     private static final String PARAM_OF = "of";
     private static final String STATUS_OK = "OK";
+    /**
+     * Of an unplayable one whose status doesn't say why (see #getUnplayableCause, #isPostLiveSabrOnly)
+     */
+    public static final String UNPLAYABLE_POST_LIVE_SABR_ONLY = "post_live_sabr_only";
     private static final String STATUS_UNPLAYABLE = "UNPLAYABLE";
     private static final String STATUS_ERROR = "ERROR";
     private static final String STATUS_OFFLINE = "LIVE_STREAM_OFFLINE";
@@ -29,6 +34,11 @@ public class VideoInfo {
     private static final String STATUS_AGE_CHECK_REQUIRED = "AGE_CHECK_REQUIRED";
     private static final String STATUS_AGE_VERIFICATION_REQUIRED = "AGE_VERIFICATION_REQUIRED";
     private static final String STATUS_CONTENT_CHECK_REQUIRED = "CONTENT_CHECK_REQUIRED";
+    /**
+     * The offer of a video only the channel's members watch, now or before everyone else (members only, members first), to an account
+     * that isn't one: "Join this channel…"
+     */
+    private static final String OFFER_MEMBERS = "sponsors_only_video";
 
     @JsonPath("$.streamingData.formats[*]")
     private List<RegularVideoFormat> mRegularFormats;
@@ -91,6 +101,13 @@ public class VideoInfo {
     @JsonPath("$.playabilityStatus.errorScreen.playerErrorMessageRenderer.subreason")
     private TextItem mPlayabilityDescription;
 
+    /**
+     * Of one refused for the viewer's age: why (1 seen). Not translated, unlike the reason, and not in a bot check's answer, which has
+     * the same status (LOGIN_REQUIRED).
+     */
+    @JsonPath("$.playabilityStatus.desktopLegacyAgeGateReason")
+    private int mAgeGateReason;
+
     @JsonPath({"$.storyboards.playerStoryboardSpecRenderer.spec",
                "$.storyboards.playerLiveStoryboardSpecRenderer.spec",
     })
@@ -98,6 +115,12 @@ public class VideoInfo {
 
     @JsonPath("$.playabilityStatus.errorScreen.playerLegacyDesktopYpcTrailerRenderer.trailerVideoId")
     private String mTrailerVideoId;
+
+    /**
+     * Of what the video is sold with, when it isn't played: {@link #OFFER_MEMBERS} for a members' one. Not translated, unlike the reason.
+     */
+    @JsonPath("$.playabilityStatus.errorScreen.playerLegacyDesktopYpcOfferRenderer.offerId")
+    private String mOfferId;
 
     @JsonPath("$.microformat.playerMicroformatRenderer.liveBroadcastDetails.startTimestamp")
     private String mStartTimestamp;
@@ -129,6 +152,7 @@ public class VideoInfo {
     @JsonPath("$.playerConfig.mediaCommonConfig.mediaUstreamerRequestConfig.videoPlaybackUstreamerConfig")
     private String mVideoPlaybackUstreamerConfig; // SABR config
 
+<<<<<<< HEAD
     /**
      * NEWTUBE(auth-probe): the SERVER's own view of whether this request was signed in.
      * {@link #isAuth()} is set from our outgoing flag, so it only says we ATTACHED a credential -
@@ -139,6 +163,14 @@ public class VideoInfo {
      */
     @JsonPath("$.responseContext.serviceTrackingParams[*]")
     private List<TrackingParam> mTrackingParams;
+=======
+    @JsonPath("$.endscreen.endscreenRenderer.elements[*].endscreenElementRenderer")
+    private List<EndScreenElement> mEndScreenElements;
+
+    // Set when the response has an end screen, even one without cards
+    @JsonPath("$.endscreen.endscreenRenderer.startMs")
+    private String mEndScreenStartMs;
+>>>>>>> upstream/master
 
     // Values used in tracking actions
     private String mEventId;
@@ -147,6 +179,7 @@ public class VideoInfo {
 
     private long mStartTimeMs;
     private int mStartSegmentNum;
+    private long mStartSegmentTimeUs = -1;
     private int mSegmentDurationUs;
     private boolean mIsStreamSeekable;
     private List<CaptionTrack> mMergedCaptionTracks;
@@ -263,10 +296,43 @@ public class VideoInfo {
     }
 
     public boolean isUnplayable() {
+<<<<<<< HEAD
         // NEWTUBE(delivery): VodDelivery - a SABR-only answer may still play over its HLS manifest.
         return isUnknownRestricted() || isVisibilityRestricted() || isAgeRestricted()
                 || (isAdaptiveFormatsBroken() && !SabrVodCapability.accepts(this)
                         && !VodDelivery.acceptsHls(this));
+=======
+        return isUnknownRestricted() || isVisibilityRestricted() || isAgeRestricted() || isPostLiveSabrOnly() || isAdaptiveFormatsBroken();
+    }
+
+    /**
+     * Why it's unplayable when its status doesn't say (OK): the check that judged it so. Null when the status says it, or it's
+     * playable.
+     */
+    @Nullable
+    public String getUnplayableCause() {
+        if (isUnknownRestricted() || isVisibilityRestricted() || isAgeRestricted()) {
+            return null;
+        }
+
+        return isPostLiveSabrOnly() ? UNPLAYABLE_POST_LIVE_SABR_ONLY : null;
+    }
+
+    /**
+     * A stream that ended minutes ago and isn't processed yet: its formats are only the SABR URL's, still the live stream's segments
+     * (no index range). Neither a live stream for SABR (the player's live timeline) nor a video (no segment durations): untried, so
+     * another client's answer is taken, as for any SABR-only answer of a live or finished stream before 2026-11-15. A finished
+     * stream's (an index range, seen up to 12 h long and 4 h after its end) and a live one's play over SABR.
+     */
+    private boolean isPostLiveSabrOnly() {
+        if (isLive() || !isLiveContent() || mAdaptiveFormats == null || mAdaptiveFormats.isEmpty()) {
+            return false;
+        }
+
+        AdaptiveVideoFormat format = mAdaptiveFormats.get(0);
+
+        return format.isBroken() && format.getIndex() == null;
+>>>>>>> upstream/master
     }
 
     /**
@@ -281,6 +347,21 @@ public class VideoInfo {
      */
     public boolean isUnknownRestricted() {
         return ServiceHelper.atLeastOneEquals(mPlayabilityStatus, STATUS_UNPLAYABLE);
+    }
+
+    /**
+     * Only the channel's members watch it, and the account isn't one (or the client didn't send it): no client plays it then
+     */
+    public boolean isMembersOnly() {
+        return OFFER_MEMBERS.equals(mOfferId);
+    }
+
+    /**
+     * Refused for the viewer's age (the account's, or none signed in): it won't play for them in a while either. Unlike
+     * #isAgeRestricted, not a bot check (see #mAgeGateReason).
+     */
+    public boolean isAgeGated() {
+        return mAgeGateReason > 0;
     }
 
     /**
@@ -357,7 +438,7 @@ public class VideoInfo {
     }
 
     public boolean containsAdaptiveVideoInfo() {
-        if (getAdaptiveFormats() == null || isAdaptiveFormatsBroken()) {
+        if (getAdaptiveFormats() == null || isPostLiveSabrOnly() || isAdaptiveFormatsBroken()) {
             return false;
         }
 
@@ -400,14 +481,19 @@ public class VideoInfo {
         return getVideoDetails() != null && getVideoDetails().isLive();
     }
 
+    public boolean isLiveContent() {
+        return getVideoDetails() != null && getVideoDetails().isLiveContent();
+    }
+
     public boolean hasSubtitles() {
         return mCaptionTracks != null;
     }
 
-    public String getPlayabilityStatus() {
+    public String getPlayabilityReason() {
         return Helpers.toString(ServiceHelper.createInfo(mPlayabilityReason, mPlayabilityDescription));
     }
 
+<<<<<<< HEAD
     public String getRawPlayabilityStatus() {
         return mPlayabilityStatus;
     }
@@ -451,6 +537,15 @@ public class VideoInfo {
         return info;
     }
 
+=======
+    /**
+     * E.g. OK, LOGIN_REQUIRED or UNPLAYABLE. Why, as the user is shown it, is {@link #getPlayabilityReason()}.
+     */
+    public String getPlayabilityStatusName() {
+        return mPlayabilityStatus;
+    }
+
+>>>>>>> upstream/master
     public String getStoryboardSpec() {
         return mStoryboardSpec;
     }
@@ -477,6 +572,13 @@ public class VideoInfo {
 
     public int getSegmentDurationUs() {
         return mSegmentDurationUs;
+    }
+
+    /**
+     * See DashInfo#getStartSegmentTimeUs
+     */
+    public long getStartSegmentTimeUs() {
+        return mStartSegmentTimeUs;
     }
 
     public float getLoudnessDb() {
@@ -520,6 +622,31 @@ public class VideoInfo {
     }
 
     /**
+     * The cards over the end of the video. A web client and the TV one send them whenever the video has them (TV without the links,
+     * which it can't open): their response without them means none (empty). Another client's (e.g. iOS) without them tells nothing
+     * (null): they're asked of the web client apart (see VideoInfoService#getEndScreen).
+     */
+    @Nullable
+    public List<EndScreenElement> getEndScreen() {
+        if (mEndScreenElements != null) {
+            return mEndScreenElements;
+        }
+
+        if (mEndScreenStartMs != null || isEndScreenClient(mClient)) {
+            return new ArrayList<>();
+        }
+
+        return null;
+    }
+
+    /**
+     * Sends the end screen whenever the video has one: seen of TV (7.x) on the emulator, 2026-11-13
+     */
+    private static boolean isEndScreenClient(@Nullable AppClient client) {
+        return client != null && (client.isWebClient() || client == AppClient.TV || client == AppClient.TV_LEGACY);
+    }
+
+    /**
      * Sync live data
      */
     public void sync(DashInfo dashInfo) {
@@ -530,6 +657,7 @@ public class VideoInfo {
         mSegmentDurationUs = dashInfo.getSegmentDurationUs();
         mStartTimeMs = dashInfo.getStartTimeMs();
         mStartSegmentNum = dashInfo.getStartSegmentNum();
+        mStartSegmentTimeUs = dashInfo.getStartSegmentTimeUs();
         mIsStreamSeekable = dashInfo.isSeekable();
     }
 
@@ -645,23 +773,22 @@ public class VideoInfo {
     /**
      * TODO: remove when SABR parser will be fixed
      */
+<<<<<<< HEAD
     public boolean isAdaptiveFormatsBroken() {
         // TODO: remove when SABR parser will be fixed
         if (mAdaptiveFormats == null || mAdaptiveFormats.isEmpty()) {
+=======
+    private boolean isAdaptiveFormatsBroken() {
+        // NOTE: live SABR formats are experimental
+        if (mAdaptiveFormats == null || mAdaptiveFormats.isEmpty() || MediaServiceData.instance().isSabrLiveEnabled()) {
+>>>>>>> upstream/master
             return false;
         }
 
-        boolean allBroken = true;
-
-        for (AdaptiveVideoFormat format : mAdaptiveFormats) {
-            if (format != null && !format.isBroken()) {
-                allBroken = false;
-                break;
-            }
-        }
-
-        return allBroken;
+        // Reportedly, live SABR formats do not work on some accounts
+        return mAdaptiveFormats.get(0).isBroken() && isLive();
     }
+
 
     public String getPoToken() {
         return mPoToken;

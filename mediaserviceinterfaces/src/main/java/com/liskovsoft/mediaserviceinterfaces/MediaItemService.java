@@ -88,12 +88,15 @@ public interface MediaItemService {
     Observable<Void> markAsNotInterestedObserve(String feedbackToken);
     Observable<FeedbackReasons> getFeedbackReasonsObserve(String feedbackToken);
     Observable<List<String>> getFeedbackTokensObserve(FeedbackEndpoint endpoint);
+<<<<<<< HEAD
     /**
      * NEWTUBE(not-interested): posts one feedback token like {@link #markAsNotInterestedObserve},
      * but reports YouTube's answer, so the phone removes a card only once the feedback went through
      * and says so when it did not.
      */
     Observable<FeedbackResult> sendFeedbackObserve(String feedbackToken);
+=======
+>>>>>>> upstream/master
     Observable<Void> setLikeObserve(MediaItem item);
     Observable<Void> removeLikeObserve(MediaItem item);
     Observable<Void> setDislikeObserve(MediaItem item);
