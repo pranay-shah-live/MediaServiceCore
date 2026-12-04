@@ -36,11 +36,7 @@ import com.liskovsoft.youtubeapi.service.data.YouTubeMediaItemFormatInfo
 import com.liskovsoft.youtubeapi.service.data.YouTubeMediaItemStoryboard
 import com.liskovsoft.youtubeapi.service.internal.MediaServiceData
 import com.liskovsoft.youtubeapi.videoinfo.models.DashInfo
-<<<<<<< HEAD
-import com.liskovsoft.youtubeapi.videoinfo.models.BotCheckDetector
-=======
 import com.liskovsoft.youtubeapi.videoinfo.models.VideoInfo
->>>>>>> upstream/master
 import com.liskovsoft.youtubeapi.videoinfo.models.VideoUrlHolder
 import io.reactivex.rxjava3.core.Observable
 import java.io.InputStream
@@ -475,9 +471,6 @@ internal data class MediaItemFormatInfoImpl(private val playerResult: PlayerResu
             _ofParam = queryString.get(PARAM_OF)
         }
     }
-<<<<<<< HEAD
-}
-=======
 
     /**
      * TODO: remove when SABR parser will be fixed
@@ -497,4 +490,3 @@ internal data class MediaItemFormatInfoImpl(private val playerResult: PlayerResu
     // Not enough info for full length live streams with DASH
     private fun isDashLiveBroken() = isLive && startTimeMs == 0L
 }
->>>>>>> upstream/master

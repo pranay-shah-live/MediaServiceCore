@@ -21,19 +21,6 @@ private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
 
 internal const val potLibPrefix = "potokennp2/"
 
-<<<<<<< HEAD
-internal fun isThermalServiceAvailable(context: Context): Boolean {
-    // Only Android 10 has the issue
-    if (Build.VERSION.SDK_INT != 29)
-        return true
-
-    val powerService = context.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return false
-
-    return ThermalServiceApi29.isAvailable(powerService)
-}
-
-=======
->>>>>>> upstream/master
 internal fun hasThermalServiceBug(context: Context): Boolean {
     // Only Android 10 has the issue
     if (Build.VERSION.SDK_INT != 29)
@@ -44,9 +31,6 @@ internal fun hasThermalServiceBug(context: Context): Boolean {
     return !ThermalServiceApi29.isAvailable(powerService)
 }
 
-<<<<<<< HEAD
-// Keep API 29 types out of the class verified on older Android versions.
-=======
 /**
  * Isolates every access to [PowerManager.OnThermalStatusChangedListener] (API 29+).
  *
@@ -63,7 +47,6 @@ internal fun hasThermalServiceBug(context: Context): Boolean {
  * Keeping the API usage in a separate class means it is only loaded when the code is
  * actually called, i.e. on Android 10 only.
  */
->>>>>>> upstream/master
 @Keep
 @RequiresApi(29)
 private object ThermalServiceApi29 {

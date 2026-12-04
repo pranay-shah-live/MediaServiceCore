@@ -167,13 +167,8 @@ public class YouTubeMediaItemFormatInfo implements MediaItemFormatInfo {
                 && com.liskovsoft.youtubeapi.videoinfo.models.VodDelivery.acceptsHls(videoInfo);
         formatInfo.mIsAuth = videoInfo.isAuth();
         formatInfo.mIsUnknownError = videoInfo.isUnknownRestricted();
-<<<<<<< HEAD
-        formatInfo.mIsBotCheckRequired = videoInfo.isBotCheckRequired();
-        formatInfo.mPlayabilityStatus = videoInfo.getPlayabilityStatus();
-=======
         formatInfo.mPlayabilityReason = videoInfo.getPlayabilityReason();
         formatInfo.mPlayabilityStatus = videoInfo.getPlayabilityStatusName();
->>>>>>> upstream/master
         formatInfo.mIsStreamSeekable = videoInfo.isHfr() || videoInfo.isStreamSeekable();
         formatInfo.mStartTimestamp = videoInfo.getStartTimestamp();
         formatInfo.mUploadDate = videoInfo.getUploadDate();
@@ -629,15 +624,7 @@ public class YouTubeMediaItemFormatInfo implements MediaItemFormatInfo {
         // Check app cipher first. It's not robust check (cipher may be updated not by us).
         // So, also check internal cache state.
         // Future translations (no media) should be polled constantly.
-<<<<<<< HEAD
-        // NEWTUBE(web-embed-identity): WEB_EMBED's URLs carry no Web token, so its expiry doesn't
-        // age them.
-        return containsMedia() && AppService.instance().isPlayerCacheActual()
-                && (!mClient.isWebPotRequired() || mClient == AppClient.WEB_EMBED
-                        || !PoTokenGate.isWebPotExpired());
-=======
         return containsMedia() && AppService.instance().isPlayerCacheActual() && !PoTokenGate.isPotExpired(mClient);
->>>>>>> upstream/master
     }
 
     /**

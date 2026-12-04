@@ -39,17 +39,9 @@ internal class PoTokenWebView private constructor(
 ) : PoTokenGenerator {
     private val webView = WebView(context)
     private val poTokenEmitters = mutableListOf<Pair<String, (String) -> Unit>>()
-<<<<<<< HEAD
-    private var expirationMs: Long = -1
-    // NEWTUBE(pot-wv4): GenerateIT's TTL, for the web-pot-session line
-    @Volatile
-    private var ttlSecs: Long = -1
-    var initError: Throwable? = null
-=======
     private var initError: Throwable? = null
     override var expirationMs: Long = -1
         private set
->>>>>>> upstream/master
 
     //region Initialization
     init {
@@ -272,19 +264,6 @@ internal class PoTokenWebView private constructor(
         popPoTokenEmitter(identifier)?.invoke(poToken)
     }
 
-<<<<<<< HEAD
-    override fun isExpired(): Boolean {
-        // MOD: java.time backport
-        //return Instant.now().isAfter(expirationInstant)
-        return System.currentTimeMillis() > expirationMs
-    }
-
-    // NEWTUBE(pot-wv4): the WAA Create challenge: no page, so never a ytcfg or an EVENT_ID
-    override fun diagnostics(): String =
-        PoTokenChallengeInfo(PoTokenChallengeInfo.LEGACY, ttlSecs = ttlSecs).toLogFields()
-
-=======
->>>>>>> upstream/master
     //endregion
 
     //region Handling multiple emitters

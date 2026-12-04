@@ -1,13 +1,6 @@
 package com.liskovsoft.youtubeapi.app.potokennp2
 
 import com.liskovsoft.youtubeapi.app.potokennp2.core.PoTokenResult
-<<<<<<< HEAD:youtubeapi/src/main/java/com/liskovsoft/youtubeapi/app/potokennp2/PoTokenProviderImpl.kt
-import android.os.Handler
-import android.os.Looper
-import android.os.SystemClock
-import com.liskovsoft.googlecommon.common.helpers.VisitorFingerprint
-=======
->>>>>>> upstream/master:youtubeapi/src/main/java/com/liskovsoft/youtubeapi/app/potokennp2/WebPoTokenProvider.kt
 import com.liskovsoft.sharedutils.helpers.DeviceHelpers
 import com.liskovsoft.sharedutils.mylogger.Log
 import com.liskovsoft.youtubeapi.app.AppService
@@ -31,56 +24,6 @@ internal object WebPoTokenProvider {
     private var webPoTokenVisitorData: String? = null
     private var webPoTokenStreamingPot: String? = null
     private var webPoTokenGenerator: PoTokenGenerator? = null
-<<<<<<< HEAD:youtubeapi/src/main/java/com/liskovsoft/youtubeapi/app/potokennp2/PoTokenProviderImpl.kt
-    // When the current session finished building (elapsedRealtime), for the web-pot-session line.
-    private var webPoTokenSessionBuiltAtMs: Long = -1
-    
-    var poTokenFactory: PoTokenGenerator.Factory? = null
-
-    // NEWTUBE(visitor-rotation): armed only by PoTokenGate.rotateWebVisitor. The next generator
-    // recreate then mints a FRESH visitor instead of reusing the app's persistent one, scoped to
-    // this web-pot session: AppService.visitorData keeps driving browse/Home personalization.
-    // Dormant since 2026-09-25 (VideoInfoService.rotateAnonymousIdentity is not enabled): the
-    // 2026-07-27 round that motivated it (42/42 anonymous calls rejected on one visitor with a
-    // valid pot) also probed all 7 anonymous clients with a BRAND-NEW visitor and got 7/7
-    // rejected, and after seven rotations on the 09-25 LTE wall none of 140 anonymous answers was
-    // OK. Rotation did not rescue those walls; what caused them is unproven.
-    @Volatile
-    private var forceFreshVisitor = false
-    // Bumped by anything that retires the session visitor, so a peek racing a rotation can tell.
-    @Volatile
-    private var visitorGeneration = 0
-
-    fun requestFreshVisitor() {
-        // Flag first: a peek that already passed the flag check then sees the generation move.
-        forceFreshVisitor = true
-        visitorGeneration++
-    }
-
-    /**
-     * NEWTUBE(ttff): the visitor the web-pot session is using or is about to adopt, WITHOUT waiting
-     * for BotGuard. The recreate block below assigns [webPoTokenVisitorData] first and only then
-     * spends ~1-1.5 s building the WebView generator, and when no rotation is armed it adopts
-     * AppService.visitorData verbatim - so before that block runs the answer is already known.
-     * Returns null whenever it cannot be sure (rotation armed, no persisted visitor yet), and the
-     * caller then takes the blocking path.
-     */
-    fun peekSessionVisitorData(): String? {
-        // Snapshot the generation before anything else: rotateWebVisitor bumps it (and arms the
-        // flag) before clearing the old visitor, so the re-check below catches a rotation mid-read.
-        val generation = visitorGeneration
-        if (forceFreshVisitor || !isWebPotSupported || PlaybackIdentity.isRerollPending()) {
-            return null
-        }
-        // NEWTUBE(playback-identity): a kept re-rolled identity replaces the app's visitor here too.
-        val visitor = webPoTokenVisitorData ?: PlaybackIdentity.keptVisitor() ?: AppService.instance().visitorData
-        // A rotation that landed while reading would make this the retired identity.
-        return if (generation == visitorGeneration && !forceFreshVisitor) visitor else null
-    }
-
-    override fun getWebClientPoToken(videoId: String): PoTokenResult? {
-        if (!isWebPotSupported) {
-=======
     @Volatile
     private var expirationMs: Long = -1
     
@@ -88,7 +31,6 @@ internal object WebPoTokenProvider {
     
     fun getPoToken(videoId: String): PoTokenResult? {
         if (!isPotSupported()) {
->>>>>>> upstream/master:youtubeapi/src/main/java/com/liskovsoft/youtubeapi/app/potokennp2/WebPoTokenProvider.kt
             return null
         }
 
@@ -184,56 +126,12 @@ internal object WebPoTokenProvider {
                     // built instead, so the session line says it is the fallback.
                     var fallbackFields = ""
 
-<<<<<<< HEAD:youtubeapi/src/main/java/com/liskovsoft/youtubeapi/app/potokennp2/PoTokenProviderImpl.kt
-                    try {
-                        // create a new webPoTokenGenerator
-                        val context = AppService.instance().context
-                        val factory = poTokenFactory
-                        webPoTokenGenerator = try {
-                            (factory ?: PoTokenWebView)
-                                .newPoTokenGenerator(context)
-                        } catch (e: Exception) {
-                            when (e) {
-                                is BadWebViewException, is PoTokenException -> {
-                                    // BadWebViewException: Error invoking onRunBotguardResult
-                                    // PoTokenException: mintCallback is not defined
-                                    // PoTokenWebView2/3 may fail due to too many requests. Switching to the default variant.
-                                    if (factory != null && factory != PoTokenWebView) {
-                                        fallbackFields = " fallbackFrom=" + generatorName(factory) +
-                                                " fallbackError=" + e.javaClass.simpleName
-                                        PoTokenWebView.newPoTokenGenerator(context)
-                                    } else
-                                        throw e
-                                }
-                                else -> throw e
-                            }
-                        }
-
-                        // The streaming poToken needs to be generated exactly once before generating
-                        // any other (player) tokens.
-                        webPoTokenStreamingPot = webPoTokenGenerator!!
-                            .generatePoToken(webPoTokenVisitorData!!)
-                    } catch (e: Throwable) {
-                        logWebPotSession("failed", reason, visitorSource, previousAgeMs, startedMs,
-                            " error=" + e.javaClass.simpleName + fallbackFields)
-                        throw e
-                    }
-                    webPoTokenSessionBuiltAtMs = SystemClock.elapsedRealtime()
-                    // NEWTUBE(pot-wv4): challenge=/ytcfg=/eventId=/contentFlag=... and the session
-                    // token's length, appended after generator= so existing line parsers keep working.
-                    logWebPotSession("new", reason, visitorSource, previousAgeMs, startedMs,
-                        " generator=" + webPoTokenGenerator!!.javaClass.simpleName
-                                + webPoTokenGenerator!!.diagnostics()
-                                + " potLen=" + webPoTokenStreamingPot!!.length
-                                + fallbackFields)
-=======
                     expirationMs = webPoTokenGenerator!!.expirationMs
 
                     // The streaming poToken needs to be generated exactly once before generating
                     // any other (player) tokens.
                     webPoTokenStreamingPot = webPoTokenGenerator!!
                         .generatePoToken(webPoTokenVisitorData!!)
->>>>>>> upstream/master:youtubeapi/src/main/java/com/liskovsoft/youtubeapi/app/potokennp2/WebPoTokenProvider.kt
                 }
 
                 return@synchronized Quadruple(
@@ -267,13 +165,7 @@ internal object WebPoTokenProvider {
                 // this might happen for example if NewPipe goes in the background and the WebView
                 // content is lost
                 Log.e(TAG, "Failed to obtain poToken, retrying", throwable)
-<<<<<<< HEAD:youtubeapi/src/main/java/com/liskovsoft/youtubeapi/app/potokennp2/PoTokenProviderImpl.kt
-                android.util.Log.w("NetPath", "web-pot-session player-mint-failed error="
-                        + throwable.javaClass.simpleName + " action=recreate")
-                return getWebClientPoToken(videoId = videoId, forceRecreate = true)
-=======
                 return getPoToken(videoId = videoId, forceRecreate = true)
->>>>>>> upstream/master:youtubeapi/src/main/java/com/liskovsoft/youtubeapi/app/potokennp2/WebPoTokenProvider.kt
             }
         }
 
@@ -286,34 +178,7 @@ internal object WebPoTokenProvider {
         return PoTokenResult(videoId, visitorData, playerPot, streamingPot)
     }
 
-<<<<<<< HEAD:youtubeapi/src/main/java/com/liskovsoft/youtubeapi/app/potokennp2/PoTokenProviderImpl.kt
-    /**
-     * NEWTUBE(visitor): one secret-free NetPath line per web-pot session (re)build, so a future
-     * natural bot wall can be read against the token context instead of guessed at: why the
-     * session was rebuilt, where its visitor came from (the persistent app visitor, or the
-     * visitor_id API on rotation / fallback), the visitor's identity fingerprint (hash of the id,
-     * never the id), how long the previous session lived, how long the build took, and the token
-     * binding this implementation uses (streaming token bound to the visitor, player token bound to
-     * the video). No token or raw visitor ever reaches the line.
-     * NEWTUBE(pot-wv4): a successful build also appends how the generator got its challenge
-     * (PoTokenGenerator.diagnostics: challenge=homepage|att-get|legacy, ytcfg=, eventId=,
-     * contentFlag=, ...), the session token's length (potLen=) and, when the selected generator
-     * failed, fallbackFrom=/fallbackError=.
-     */
-    private fun logWebPotSession(outcome: String, reason: String, visitorSource: String,
-                                 previousAgeMs: Long, startedMs: Long, extra: String) {
-        android.util.Log.d("NetPath", "web-pot-session " + outcome + " reason=" + reason
-                + " visitorSource=" + visitorSource
-                + " visitor=" + VisitorFingerprint.of(webPoTokenVisitorData)
-                + " prevAgeMs=" + previousAgeMs
-                + " buildMs=" + (SystemClock.elapsedRealtime() - startedMs)
-                + " binding=streaming:visitor,player:video" + extra)
-    }
-
-    override fun getWebEmbedClientPoToken(videoId: String): PoTokenResult? = null
-=======
     fun isPotExpired() = System.currentTimeMillis() > expirationMs
->>>>>>> upstream/master:youtubeapi/src/main/java/com/liskovsoft/youtubeapi/app/potokennp2/WebPoTokenProvider.kt
 
     fun isPotSupported() = webViewSupported && !webViewBadImpl
 
@@ -327,16 +192,6 @@ internal object WebPoTokenProvider {
         }
     }
 
-<<<<<<< HEAD:youtubeapi/src/main/java/com/liskovsoft/youtubeapi/app/potokennp2/PoTokenProviderImpl.kt
-    override fun isWebPotExpired() = isWebPotSupported && webPoTokenGenerator?.isExpired() ?: true
-
-    override fun isWebPotSupported() = webViewSupported && !webViewBadImpl
-
-    fun resetCache() {
-        visitorGeneration++
-        webPoTokenVisitorData = null
-        webPoTokenStreamingPot = null
-=======
     /** Frees the generator to reduce memory. Cached values are kept; the generator is recreated on demand. */
     fun release() {
         synchronized(WebPoTokenGenLock) {
@@ -344,7 +199,6 @@ internal object WebPoTokenProvider {
             webPoTokenGenerator = null
             old?.let { runOnMainThreadSync(3) { it.close() } }
         }
->>>>>>> upstream/master:youtubeapi/src/main/java/com/liskovsoft/youtubeapi/app/potokennp2/WebPoTokenProvider.kt
     }
 }
 

@@ -39,60 +39,14 @@ internal fun loadFromCache(fileName: String?): String? {
     if (fileName == null || fileName.length > 50)
         return null
 
-<<<<<<< HEAD
-    val cache = FileHelpers.getCacheDir(AppService.instance().context)
-
-    return try {
-        AtomicFile(File(cache, fileName)).openRead().use { stream ->
-            if (stream.channel.size() > MAX_CACHE_ENTRY_BYTES) return null
-            stream.bufferedReader(Charsets.UTF_8).readText()
-        }
-    } catch (e: IOException) {
-        null
-    } catch (e: SecurityException) {
-        null
-    }
-=======
     return FileHelpers.getFileContents(File(getPersistentDir(), fileName))
->>>>>>> upstream/master
 }
 
 internal fun persistToCache(fileName: String, content: String) {
     if (fileName.length > 50)
         return
 
-<<<<<<< HEAD
-    val cache = FileHelpers.getCacheDir(AppService.instance().context)
-
-    if (content.length > MAX_CACHE_ENTRY_BYTES) return
-    val bytes = content.toByteArray(Charsets.UTF_8)
-    if (bytes.size > MAX_CACHE_ENTRY_BYTES) return
-
-    val file = AtomicFile(File(cache, fileName))
-    var stream: FileOutputStream? = null
-    try {
-        stream = file.startWrite()
-        stream.write(bytes)
-        file.finishWrite(stream)
-    } catch (e: IOException) {
-        file.failWrite(stream)
-    } catch (e: SecurityException) {
-        file.failWrite(stream)
-    }
-}
-
-internal fun clearCacheFile(fileName: String) {
-    if (fileName.length > 50) return
-    val cache = FileHelpers.getCacheDir(AppService.instance().context)
-    try {
-        // Delete only this entry and AtomicFile's own recovery files, never the section directory.
-        AtomicFile(File(cache, fileName)).delete()
-    } catch (e: SecurityException) {
-        // Cache maintenance is optional; a failed clear must not become a playback failure.
-    }
-=======
     FileHelpers.stringToFile(content, File(getPersistentDir(), fileName))
->>>>>>> upstream/master
 }
 
 private fun getPersistentDir() = FileHelpers.getFilesDir(AppService.instance().context)

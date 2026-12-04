@@ -635,11 +635,7 @@ internal data class ThumbnailOverlayItem(
     data class ThumbnailOverlayTimeStatusRenderer(
         val text: TextItem?,
         val style: String?,
-<<<<<<< HEAD
-        val icon: IconItem? // MEETUBE(music pill): "AUDIO" on a music video
-=======
         val icon: IconItem?
->>>>>>> upstream/master
     )
 
     data class ThumbnailOverlayResumePlaybackRenderer(

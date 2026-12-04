@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 package com.liskovsoft.youtubeapi.app
 
 import com.liskovsoft.sharedutils.mylogger.Log
@@ -368,7 +367,6 @@ internal object PoTokenGate {
         mWebPoTokenCreatedAtMs = if (mWebPoToken != null) SystemClock.elapsedRealtime() else -1
     }
 }
-=======
 package com.liskovsoft.youtubeapi.app
 
 import com.liskovsoft.youtubeapi.app.potoken.PoTokenService

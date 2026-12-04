@@ -274,12 +274,7 @@ public class YouTubeAccountManager {
     private void onAccountChanged() {
         mSignInService.invalidateCache();
         AppService.instance().invalidateCache(); // regenerate visitor data
-<<<<<<< HEAD
-        VideoInfoService.instance().resetInfoType(); // reset to the default format
-        VideoInfoService.instance().onAccountChanged(); // no-media evidence is per account
-=======
         FormatInfoWrapper.resetClient();
->>>>>>> upstream/master
 
         notifyListeners();
     }

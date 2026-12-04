@@ -73,10 +73,6 @@ public class PlaylistServiceWrapper extends PlaylistService {
     }
 
     private List<PlaylistInfo> getCachedPlaylistInfo(List<PlaylistInfo> playlistsInfos, String videoId) {
-<<<<<<< HEAD
-        // Keep remote titles even before the first local playlist group exists.
-=======
->>>>>>> upstream/master
         mCachedPlaylistInfos = playlistsInfos;
         List<ItemGroup> playlistGroups = PlaylistGroupServiceImpl.getPlaylistGroups();
         if (!playlistGroups.isEmpty()) {

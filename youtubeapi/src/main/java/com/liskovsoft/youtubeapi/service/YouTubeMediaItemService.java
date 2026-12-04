@@ -37,13 +37,8 @@ import com.liskovsoft.youtubeapi.service.data.YouTubeSponsorSegment;
 import com.liskovsoft.youtubeapi.service.internal.FormatInfoWrapper;
 import com.liskovsoft.youtubeapi.track.TrackingService;
 import com.liskovsoft.youtubeapi.videoinfo.V2.VideoInfoService;
-<<<<<<< HEAD
-import com.liskovsoft.youtubeapi.videoinfo.models.VideoInfo;
-import io.reactivex.rxjava3.core.Observable;
-=======
 
 import io.reactivex.Observable;
->>>>>>> upstream/master
 
 import java.util.List;
 import java.util.Set;
@@ -56,12 +51,7 @@ import com.liskovsoft.mediaserviceinterfaces.data.MediaFormat;
 
 public class YouTubeMediaItemService implements MediaItemService {
     private static final String TAG = YouTubeMediaItemService.class.getSimpleName();
-<<<<<<< HEAD
-    private static volatile YouTubeMediaItemService sInstance;
-    private MediaItemFormatInfo mCachedFormatInfo;
-=======
     private static YouTubeMediaItemService sInstance;
->>>>>>> upstream/master
 
     // Mobile single-flight for format info. When enabled, concurrent getFormatInfo() calls for the SAME
     // videoId collapse into ONE network fetch (the first caller fetches; the rest block on a per-videoId
@@ -257,186 +247,9 @@ public class YouTubeMediaItemService implements MediaItemService {
 
     @Override
     public MediaItemFormatInfo getFormatInfo(String videoId, String clickTrackingParams) {
-<<<<<<< HEAD
-        return getFormatInfo(videoId, clickTrackingParams, null);
-    }
-
-    /**
-     * NEWTUBE(walk-role): a video the user has not opened (the next-video preload, a touch preload,
-     * the warmup). Cached and single-flighted like any other; its walk leaves the watched video's
-     * routing state alone (VideoInfoService.WalkRole).
-     */
-    @Override
-    public MediaItemFormatInfo getSpeculativeFormatInfo(String videoId) {
-        return getFormatInfo(videoId, null, null, VideoInfoService.WalkRole.SPECULATIVE);
-    }
-
-    @Override
-    public Observable<MediaItemFormatInfo> getSpeculativeFormatInfoObserve(String videoId) {
-        return getFormatInfoObserve(videoId, null, false, VideoInfoService.WalkRole.SPECULATIVE);
-    }
-
-    private MediaItemFormatInfo getFormatInfo(String videoId, String clickTrackingParams,
-            @Nullable FormatFlight suppliedFlight) {
-        return getFormatInfo(videoId, clickTrackingParams, suppliedFlight, VideoInfoService.WalkRole.ACTIVE);
-    }
-
-    private MediaItemFormatInfo getFormatInfo(String videoId, String clickTrackingParams,
-            @Nullable FormatFlight suppliedFlight, VideoInfoService.WalkRole role) {
-        MediaItemFormatInfo cachedFormatInfo = getCachedFormatInfo(videoId);
-
-        if (cachedFormatInfo != null) {
-            adoptIfSpeculative(videoId, cachedFormatInfo, role);
-            if (suppliedFlight != null) {
-                mFormatInfoFlights.remove(videoId, suppliedFlight);
-            }
-            // NEWTUBE(preconnect): a revisit served from this cache skips fetchFormatInfo, so the
-            // googlevideo host was never warmed and the first chunk paid a fresh handshake (QUIC
-            // idles out after ~30 s). The gate dedupes this against the warm the fetch just did.
-            if (sSingleFlightEnabled) {
-                preconnectMediaHost(cachedFormatInfo);
-            }
-            return cachedFormatInfo;
-        }
-
-        // TV path: unchanged single fetch.
-        if (!sSingleFlightEnabled || videoId == null) {
-            return fetchFormatInfo(videoId, clickTrackingParams, null, role);
-        }
-
-        // Mobile path: collapse concurrent fetches for the same videoId into one round-trip.
-        FormatFlight flight = suppliedFlight != null
-                ? suppliedFlight : getFormatInfoFlight(videoId);
-        synchronized (flight) {
-            try {
-                if (flight.isCanceled()) {
-                    android.util.Log.d("NetPath", "format-flight canceled video=" + videoId
-                            + " stage=entry");
-                    return null;
-                }
-
-                // Another caller for this videoId may have just populated the cache while we waited.
-                MediaItemFormatInfo cached = getCachedFormatInfo(videoId);
-                if (cached != null) {
-                    adoptIfSpeculative(videoId, cached, role);
-                    return cached;
-                }
-
-                return fetchFormatInfo(videoId, clickTrackingParams, flight, role);
-            } finally {
-                // Only remove our own flight so a newer request for this video isn't disturbed.
-                mFormatInfoFlights.remove(videoId, flight);
-            }
-        }
-    }
-
-    @Override
-    public void cancelStaleFormatInfoRequests(String keepVideoId) {
-        if (!sSingleFlightEnabled) {
-            return;
-        }
-
-        for (java.util.Map.Entry<String, FormatFlight> entry : mFormatInfoFlights.entrySet()) {
-            if (!Helpers.equals(entry.getKey(), keepVideoId) && entry.getValue().cancel()) {
-                android.util.Log.d("NetPath", "format-flight cancel stale=" + entry.getKey()
-                        + " next=" + keepVideoId);
-                // A disposed Rx task may never enter getFormatInfo's finally block. Remove the
-                // canceled reservation now so revisiting this video creates a fresh flight; an
-                // already-running worker retains its own canceled object and still exits safely.
-                mFormatInfoFlights.remove(entry.getKey(), entry.getValue());
-            }
-        }
-    }
-
-    private MediaItemFormatInfo fetchFormatInfo(String videoId, String clickTrackingParams,
-            @Nullable FormatFlight flight, VideoInfoService.WalkRole role) {
-        checkSigned();
-
-        VideoInfo videoInfo = getVideoInfoService().getVideoInfo(videoId, clickTrackingParams,
-                flight != null ? flight::isCanceled : null, role);
-
-        MediaItemFormatInfo formatInfo = YouTubeMediaItemFormatInfo.from(videoInfo);
-
-        setCachedFormatInfo(videoId, formatInfo, clickTrackingParams);
-        // NEWTUBE(walk-role): an open that reuses this answer adopts it (see adoptIfSpeculative).
-        if (videoId != null) {
-            if (role == VideoInfoService.WalkRole.SPECULATIVE && formatInfo != null) {
-                if (mSpeculativeResults.size() >= 32) {
-                    mSpeculativeResults.clear(); // preloads nobody opened; bounded, not precious
-                }
-                mSpeculativeResults.add(videoId);
-            } else {
-                mSpeculativeResults.remove(videoId);
-            }
-        }
-
-        // Mobile negative cache (see UNPLAYABLE_REUSE_MS). Keyed on the REQUESTED videoId (some
-        // unplayable responses lack videoDetails, so the result's own getVideoId() can be null).
-        // NEWTUBE(walk-role): not a preload's bot-check answer - it may be the circuit's cooldown
-        // verdict, and the user's open of that video must still be able to take the probe.
-        if (sSingleFlightEnabled && videoId != null && !(role == VideoInfoService.WalkRole.SPECULATIVE
-                && formatInfo != null && formatInfo.isBotCheckRequired())) {
-            if (formatInfo != null && formatInfo.isUnplayable()) {
-                mUnplayableEntry = new UnplayableEntry(videoId, formatInfo);
-            } else {
-                UnplayableEntry entry = mUnplayableEntry;
-                if (entry != null && videoId.equals(entry.videoId)) {
-                    mUnplayableEntry = null; // a playable/empty re-fetch supersedes the negative entry
-                }
-            }
-        }
-
-        // Mobile: warm the media host while the player is still preparing (no-op unless enabled).
-        preconnectMediaHost(formatInfo);
-
-        return formatInfo;
-    }
-
-    /**
-     * NEWTUBE(walk-role): an ACTIVE caller got an answer a speculative walk fetched - it joined the
-     * preload's flight or read its cache entry - so the engine takes it as the watched video's.
-     */
-    private void adoptIfSpeculative(String videoId, MediaItemFormatInfo formatInfo,
-            VideoInfoService.WalkRole role) {
-        if (role == VideoInfoService.WalkRole.ACTIVE && videoId != null && mSpeculativeResults.remove(videoId)) {
-            getVideoInfoService().adoptSpeculativeResult(videoId, formatInfo.isUnplayable(), formatInfo.isLive());
-        }
-    }
-
-    private FormatFlight getFormatInfoFlight(String videoId) {
-        FormatFlight flight = mFormatInfoFlights.get(videoId);
-        if (flight == null) {
-            FormatFlight created = new FormatFlight();
-            FormatFlight previous = mFormatInfoFlights.putIfAbsent(videoId, created);
-            flight = previous != null ? previous : created;
-        }
-        return flight;
-    }
-
-    //@Override
-    //public MediaItemFormatInfo getFormatInfo(String videoId, String clickTrackingParams) {
-    //    //videoId = "K04WmBtVsOs"; // the testing video: Memories of Memories
-    //
-    //    MediaItemFormatInfo cachedFormatInfo = getCachedFormatInfo(videoId);
-    //
-    //    if (cachedFormatInfo != null) {
-    //        return cachedFormatInfo;
-    //    }
-    //
-    //    checkSigned();
-    //
-    //    MediaItemFormatInfo formatInfo = InnertubeService.createFormatInfo(videoId);
-    //
-    //    setCachedFormatInfo(formatInfo, clickTrackingParams);
-    //
-    //    return formatInfo;
-    //}
-
-=======
         return FormatInfoWrapper.getFormatInfo(videoId, clickTrackingParams);
     }
 
->>>>>>> upstream/master
     @Override
     public Observable<MediaItemFormatInfo> getFormatInfoObserve(MediaItem item) {
         if (item == null) {
@@ -576,27 +389,7 @@ public class YouTubeMediaItemService implements MediaItemService {
         }
 
         // Improve the performance by fetching the history data on the second run
-<<<<<<< HEAD
-        syncWithAuthFormatIfNeeded(formatInfo);
-
-        // NEWTUBE(bench): blocked after the reads, not before them, so a benchmark on the account
-        // still sees whether the ping would carry the account's tracking data: an anonymous winner
-        // (VISIONOS, most signed-in opens) is credited through the TV answer fetched just above.
-        if (AccountWrites.blocked("history-position")) {
-            boolean complete = !shouldBeSynced(formatInfo) && !Helpers.anyNull(formatInfo.getEventId(),
-                    formatInfo.getVisitorMonitoringData(), formatInfo.getOfParam());
-            android.util.Log.d("NetPath", "history-ping dry-run video=" + videoId
-                    + " auth=" + (formatInfo.isAuth() ? "y" : "n")
-                    + " tracking=" + (complete ? "complete" : "missing"));
-            return;
-        }
-
-        if (shouldBeSynced(formatInfo)) {
-            throw new IllegalStateException("Update history error: the format should be synced first");
-        }
-=======
         FormatInfoWrapper.syncWithAuthInfoIfNeeded(formatInfo);
->>>>>>> upstream/master
 
         getTrackingService().updateWatchTime(
                 formatInfo.getVideoId(), positionSec, Helpers.parseFloat(formatInfo.getLengthSeconds()), formatInfo.getEventId(),
@@ -746,18 +539,6 @@ public class YouTubeMediaItemService implements MediaItemService {
     }
 
     @Override
-<<<<<<< HEAD
-    public Observable<FeedbackResult> sendFeedbackObserve(String feedbackToken) {
-        return RxHelper.fromCallable(() -> {
-            checkSigned();
-
-            return getFeedbackService().sendFeedback(feedbackToken);
-        });
-    }
-
-    @Override
-=======
->>>>>>> upstream/master
     public List<PlaylistInfo> getPlaylistsInfo(String videoId) {
         // NEWTUBE(request-hygiene): /playlist/get_add_to_playlist requires auth - signed-out it
         // 401s on EVERY watch-page open (the player UI polls it for the add-to-playlist button
@@ -959,100 +740,6 @@ public class YouTubeMediaItemService implements MediaItemService {
         return RxHelper.fromCallable(() -> getWatchNextService().getUnlocalizedTitle(videoId));
     }
 
-<<<<<<< HEAD
-    public void invalidateCache() {
-        mCachedFormatInfo = null;
-        mMobileFormatInfoCache.clear();
-        mMobileTrackingCache.clear(); // an account switch must not credit the old identity
-        mUnplayableEntry = null; // also ends the unplayable-reuse window
-    }
-
-    /** Stale-URL-tolerant lookup for watch-time pings only; never hand this to the player. */
-    private MediaItemFormatInfo getTrackingFormatInfo(String videoId) {
-        if (!sSingleFlightEnabled || videoId == null) {
-            return null;
-        }
-
-        CachedFormatEntry entry = mMobileTrackingCache.get(videoId);
-        if (entry == null) {
-            return null;
-        }
-
-        if (android.os.SystemClock.elapsedRealtime() - entry.timeMs > MOBILE_TRACKING_CACHE_TTL_MS) {
-            mMobileTrackingCache.remove(videoId);
-            return null;
-        }
-
-        android.util.Log.d("NetPath", "history-ping tracking-cache hit video=" + videoId
-                + " ageMs=" + (android.os.SystemClock.elapsedRealtime() - entry.timeMs));
-        return entry.formatInfo;
-    }
-
-    private MediaItemFormatInfo getCachedFormatInfo(String videoId) {
-        if (videoId == null) {
-            return null;
-        }
-
-        // Mobile-only (see UNPLAYABLE_REUSE_MS): a just-fetched unplayable result answers repeat
-        // requests for the same videoId briefly, so prefetch-then-load doesn't walk the failover
-        // ring twice per age-gated open. Consulted BEFORE the positive slot: the auto-skip target
-        // caching positively over that slot must not evict this entry mid-window.
-        if (sSingleFlightEnabled) {
-            UnplayableEntry unplayable = mUnplayableEntry;
-            if (unplayable != null && unplayable.isActual(videoId)) {
-                android.util.Log.d("NetPath", "format-cache hit=negative video=" + videoId);
-                return unplayable.formatInfo;
-            }
-
-            CachedFormatEntry mobileCached = mMobileFormatInfoCache.get(videoId);
-            if (mobileCached != null) {
-                if (mobileCached.isActual()) {
-                    android.util.Log.d("NetPath", "format-cache hit=positive video=" + videoId
-                            + " entries=" + mMobileFormatInfoCache.size());
-                    return mobileCached.formatInfo;
-                }
-                mMobileFormatInfoCache.remove(videoId);
-                android.util.Log.d("NetPath", "format-cache evict=stale video=" + videoId);
-            }
-
-            // NEWTUBE(recovery): the legacy one-slot cache below only checks isCacheActual(), which
-            // has no notion of age or attachment, so falling through to it handed back exactly the
-            // entry the 5-minute TTL (or a network change) just rejected. On mobile it never holds
-            // anything the working set above would not, so a miss there is a miss.
-            return null;
-        }
-
-        MediaItemFormatInfo cached = mCachedFormatInfo;
-
-        if (cached == null) {
-            return null;
-        }
-
-        if (videoId.equals(cached.getVideoId()) && cached.isCacheActual()) {
-            return cached;
-        }
-
-        return null;
-    }
-
-    private void setCachedFormatInfo(String requestedVideoId, MediaItemFormatInfo formatInfo,
-            String clickTrackingParams) {
-        mCachedFormatInfo = formatInfo;
-
-        if (formatInfo != null) {
-            formatInfo.setClickTrackingParams(clickTrackingParams);
-            if (sSingleFlightEnabled && requestedVideoId != null && !formatInfo.isUnplayable()
-                    && formatInfo.containsMedia()) {
-                mMobileFormatInfoCache.put(requestedVideoId, new CachedFormatEntry(formatInfo));
-                mMobileTrackingCache.put(requestedVideoId, new CachedFormatEntry(formatInfo));
-                android.util.Log.d("NetPath", "format-cache store video=" + requestedVideoId
-                        + " entries=" + mMobileFormatInfoCache.size());
-            }
-        }
-    }
-
-=======
->>>>>>> upstream/master
     private void checkSigned() {
         getSignInService().checkAuth();
     }

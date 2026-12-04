@@ -1,11 +1,6 @@
 package com.liskovsoft.youtubeapi.app.potokennp2.generators
 
 import android.content.Context
-<<<<<<< HEAD
-import android.os.Handler
-import android.os.Looper
-=======
->>>>>>> upstream/master
 import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
@@ -14,43 +9,17 @@ import android.webkit.WebView
 import androidx.annotation.MainThread
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
-<<<<<<< HEAD
-import com.grack.nanojson.JsonObject
-import com.grack.nanojson.JsonWriter
-=======
->>>>>>> upstream/master
 import com.liskovsoft.sharedutils.mylogger.Log
 import com.liskovsoft.sharedutils.okhttp.OkHttpManager
 import com.liskovsoft.youtubeapi.app.potokennp2.core.BadWebViewException
 import com.liskovsoft.youtubeapi.app.potokennp2.core.PoTokenException
 import com.liskovsoft.youtubeapi.app.potokennp2.core.PoTokenGenerator
-<<<<<<< HEAD
-import com.liskovsoft.youtubeapi.app.potokennp2.core.awaitOrThrow
-import com.liskovsoft.youtubeapi.app.potokennp2.core.buildExceptionForJsError
-import com.liskovsoft.youtubeapi.app.potokennp2.misc.HttpCodeException
-import com.liskovsoft.youtubeapi.app.potokennp2.misc.PageAnswer
-import com.liskovsoft.youtubeapi.app.potokennp2.misc.PoTokenChallengeInfo
-import com.liskovsoft.youtubeapi.app.potokennp2.misc.attemptHomepageChallenge
-import com.liskovsoft.youtubeapi.app.potokennp2.misc.evaluateJavascriptLegacy
-import com.liskovsoft.youtubeapi.app.potokennp2.misc.extractHomepageChallenge
-=======
 import com.liskovsoft.youtubeapi.app.potokennp2.core.buildExceptionForJsError
 import com.liskovsoft.youtubeapi.app.potokennp2.misc.evaluateJavascriptLegacy
->>>>>>> upstream/master
 import com.liskovsoft.youtubeapi.app.potokennp2.misc.hasThermalServiceBug
 import com.liskovsoft.youtubeapi.app.potokennp2.misc.hasUsbServiceBug
 import com.liskovsoft.youtubeapi.app.potokennp2.misc.parseDescrambledChallengeData
 import com.liskovsoft.youtubeapi.app.potokennp2.misc.parseIntegrityTokenData
-<<<<<<< HEAD
-import com.liskovsoft.youtubeapi.app.potokennp2.misc.potLibPrefix
-import com.liskovsoft.youtubeapi.app.potokennp2.misc.stringToU8
-import com.liskovsoft.youtubeapi.app.potokennp2.misc.u8ToBase64
-import com.liskovsoft.youtubeapi.common.helpers.AppClient
-import io.reactivex.rxjava3.core.SingleEmitter
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicReference
-=======
 import com.liskovsoft.youtubeapi.app.potokennp2.misc.parseLooseJSON
 import com.liskovsoft.youtubeapi.app.potokennp2.misc.potLibPrefix
 import com.liskovsoft.youtubeapi.app.potokennp2.misc.runOnMainThread
@@ -61,60 +30,21 @@ import io.reactivex.SingleEmitter
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.regex.Pattern
->>>>>>> upstream/master
 
 /**
  * V2 version of https://github.com/Brainicism/bgutil-ytdlp-pot-provider generator with my changes that fix request hanging.
  *
  * The changes compared to V1: https://github.com/Brainicism/bgutil-ytdlp-pot-provider/pull/243/changes
-<<<<<<< HEAD
- *
- * NEWTUBE(pot-wv4): a path-limited port of upstream 476357b4 (a722df75 ... 3d87d39e), not a
- * cherry-pick: those commits also carry VIDEO_INFO_TYPE_LIST, QueryBuilder and client-constant
- * hunks. Selected by PoTokenGeneratorSwitch; PoTokenWebView stays the default. Local changes are
- * marked NEWTUBE(pot-wv4) and need a manual reconcile on the next upstream edit of this file:
- * - compile: OkHttp 4 accessors, the RxJava 3 import, and doGetRequest/doPostRequest in place of
- *   the 4-argument OkHttpManager.doRequest our SharedModules fork does not have;
- * - (a) the init timeout is checked before the half-built generator is read, and that generator is
- *   closed (795091f7 did the first half for PoTokenWebView);
- * - (b) a mint that does not answer fails with a PoTokenException instead of returning an
- *   unassigned `lateinit`, and a mint error releases its waiter at once;
- * - (c) nothing on the homepage path throws: any failure there moves on to /att/get, as bgutil's
- *   try/catch does; /att/get and GenerateIT failures are PoTokenExceptions, so the provider falls
- *   back to PoTokenWebView instead of reading them as a broken WebView;
- * - (d) the homepage GET sends browser headers and yt-dlp's consent cookie, not the gRPC ones;
- * - (e) [diagnostics] and one NetPath line when the build fails;
- * - /att/get gets strict JSON; BotGuard answers and tokens are logged by length only.
-=======
->>>>>>> upstream/master
  */
 internal class PoTokenWebView4 private constructor(
     context: Context,
     private var onInitDone: () -> Unit
 ) : PoTokenGenerator {
     private val webView = WebView(context)
-<<<<<<< HEAD
-    // NEWTUBE(pot-wv4): a null result means "failed, read initError" (see onInitializationErrorCloseAndCancel)
-    private val poTokenEmitters = mutableListOf<Pair<String, (String?) -> Unit>>()
-    private var expirationMs: Long = -1
-    @Volatile
-    var initError: Throwable? = null
-    // NEWTUBE(pot-wv4): how the challenge was obtained, for the web-pot-session NetPath line, and
-    // which step the build is in, for the failure line. Written on the JavaBridge thread.
-    @Volatile
-    private var challengeInfo: PoTokenChallengeInfo? = null
-    @Volatile
-    private var stage = STAGE_LOAD
-    // NEWTUBE(pot-wv4): close() is reached from the error path, from the provider and from the init
-    // timeout. The WebView is destroyed once, and nothing is evaluated on it afterwards.
-    @Volatile
-    private var closed = false
-=======
     private val poTokenEmitters = mutableListOf<Pair<String, (String) -> Unit>>()
     private var initError: Throwable? = null
     override var expirationMs: Long = -1
         private set
->>>>>>> upstream/master
 
     //region Initialization
     init {
@@ -122,12 +52,6 @@ internal class PoTokenWebView4 private constructor(
         //noinspection SetJavaScriptEnabled we want to use JavaScript!
         webViewSettings.javaScriptEnabled = true
         // MOD: fix AbstractMethodError (Android 8/9)
-<<<<<<< HEAD
-        //if (WebViewFeature.isFeatureSupported(WebViewFeature.SAFE_BROWSING_ENABLE)) {
-        //    WebSettingsCompat.setSafeBrowsingEnabled(webViewSettings, false)
-        //}
-=======
->>>>>>> upstream/master
         setSafeBrowsingEnabled(webViewSettings, false)
 
         webViewSettings.userAgentString = USER_AGENT
@@ -149,12 +73,6 @@ internal class PoTokenWebView4 private constructor(
                     val fmt = "\"$message\", source: ${m.sourceId()} (${m.lineNumber()})"
                     Log.e(TAG, "This WebView implementation is broken: $fmt")
 
-<<<<<<< HEAD
-                    // TODO: not needed anymore?
-                    //isBroken = true
-
-=======
->>>>>>> upstream/master
                     // Next line cause crashes
                     onInitializationErrorCloseAndCancel(BadWebViewException(fmt))
                 }
@@ -211,28 +129,6 @@ internal class PoTokenWebView4 private constructor(
         // page's ytcfg/EVENT_ID and /att/get tokens are rejected.
         // BotGuard reads yt.config_.EVENT_ID
         // NOTE: with ytcfg pot becomes smaller: 120 chars instead of regular 124
-<<<<<<< HEAD
-        // NEWTUBE(pot-wv4): (c) getChallengeFromHomepage never throws; an /att/get failure is caught
-        // here. Upstream let both escape this @JavascriptInterface method.
-        val (parsedChallengeData, ytcfg) = try {
-            getChallengeFromHomepage() ?: getLegacyChallengeData()
-        } catch (e: Throwable) {
-            onInitializationErrorCloseAndCancel(asInitError(e))
-            return
-        }
-
-        stage = STAGE_BOTGUARD
-
-        // NEWTUBE(pot-wv4): the page config goes into the script once; upstream's
-        // `if ($ytcfg) yt = { config_: $ytcfg }` put the whole ytcfg literal in it twice.
-        val ytInit = if (ytcfg != null) "yt = { config_: $ytcfg }" else ""
-
-        runOnMainThread {
-            if (closed) return@runOnMainThread
-            webView.evaluateJavascriptLegacy(
-                """try {
-                    $ytInit
-=======
         val (parsedChallengeData, ytcfg) = getChallengeFromHomepage() ?: getLegacyChallengeData() ?: return
 
         runOnMainThread {
@@ -240,7 +136,6 @@ internal class PoTokenWebView4 private constructor(
                 """try {
                     if ($ytcfg)
                         yt = { config_: $ytcfg }
->>>>>>> upstream/master
                     runBotGuard($parsedChallengeData).then(function (result) {
                         webPoSignalOutput = result.webPoSignalOutput
                         if (!webPoSignalOutput.length)
@@ -265,32 +160,6 @@ internal class PoTokenWebView4 private constructor(
      * Injects yt.config_ into the BotGuard global object so the snapshot
      * sees EVENT_ID. Returns undefined on any failure (caller falls back).
      * ```
-<<<<<<< HEAD
-     *
-     * NEWTUBE(pot-wv4): (c) returns null on ANY failure, as bgutil's try/catch does, so the chain
-     * goes on to /att/get. The steps (page GET, [extractHomepageChallenge], interpreter download)
-     * and the failure names are [attemptHomepageChallenge], which is unit-tested without a WebView.
-     */
-    private fun getChallengeFromHomepage(): Pair<String, String?>? {
-        stage = STAGE_HOMEPAGE
-
-        val attempt = attemptHomepageChallenge(
-            fetchPage = { fetch(HOMEPAGE_URL, null, HOMEPAGE_HEADERS) },
-            // downloads the interpreter from the challenge's interpreterUrl
-            descramble = { parseDescrambledChallengeData(it) }
-        )
-
-        challengeInfo = attempt.info
-        val parsedChallengeData = attempt.challengeData
-
-        if (parsedChallengeData == null) {
-            Log.w(TAG, "homepage-challenge: ${attempt.info.homepageFailure}, falling back to /att/get")
-            return null
-        }
-
-        if (attempt.ytcfg == null) {
-            Log.w(TAG, "homepage-challenge: no ytcfg found (EVENT_ID missing)")
-=======
      */
     private fun getChallengeFromHomepage(): Pair<String, String?>? {
         val pageHtml = makeBotguardServiceRequest(
@@ -338,48 +207,15 @@ internal class PoTokenWebView4 private constructor(
                 || !rawChallengeData.contains("interpreterUrl")) {
             Log.w(TAG, "homepage-challenge: ytAtN payload missing bgChallenge")
             return null
->>>>>>> upstream/master
         }
 
         Log.d(TAG, "Using challenge from the homepage (patched)")
 
-<<<<<<< HEAD
-        return Pair(parsedChallengeData, attempt.ytcfg)
-=======
         return Pair(parseDescrambledChallengeData(rawChallengeData), ytcfg)
->>>>>>> upstream/master
     }
 
     /**
      * Using challenge from /att/get (legacy fallback)
-<<<<<<< HEAD
-     *
-     * NEWTUBE(pot-wv4): a strict JSON body (upstream's had unquoted keys; bgutil sends JSON). No page
-     * is read, so there is no ytcfg and no EVENT_ID: the challenge BgUtils #44 reports rejected for
-     * sessions in YouTube's experiment on WEB/MWEB. Failures throw; see [downloadAndRunBotguard].
-     */
-    private fun getLegacyChallengeData(): Pair<String, String?> {
-        stage = STAGE_ATT_GET
-        val client = AppClient.WEB
-
-        val body = JsonWriter.string(
-            JsonObject.builder()
-                .`object`("context")
-                    .`object`("client")
-                        .value("clientName", client.clientName)
-                        .value("clientVersion", client.clientVersion)
-                    .end()
-                .end()
-                .value("engagementType", "ENGAGEMENT_TYPE_UNBOUND")
-                .done()
-        )
-
-        val responseBody = fetch(
-            "https://www.youtube.com/youtubei/v1/att/get?prettyPrint=false",
-            body,
-            BOTGUARD_HEADERS + ("Content-Type" to "application/json")
-        ).body
-=======
      */
     private fun getLegacyChallengeData(): Pair<String, String?>? {
         val client = AppClient.WEB
@@ -401,7 +237,6 @@ internal class PoTokenWebView4 private constructor(
                 "Content-Type" to "application/json"
             )
         ) ?: return null
->>>>>>> upstream/master
 
         Log.d(TAG, "Using challenge from /att/get (legacy fallback)")
 
@@ -424,44 +259,12 @@ internal class PoTokenWebView4 private constructor(
      */
     @JavascriptInterface
     fun onRunBotguardResult(botguardResponse: String) {
-<<<<<<< HEAD
-        // NEWTUBE(pot-wv4): lengths only, here and below; upstream logs the values
-        Log.d(TAG, "botguardResponse: ${botguardResponse.length} chars")
-        stage = STAGE_GENERATE_IT
-=======
         Log.d(TAG, "botguardResponse: $botguardResponse")
->>>>>>> upstream/master
 
         // NOTE: both urls can be used to get botguard response.
         // The first on produces more reliable token (without 403 error) but may hang upon request.
         // "$BASE_URL/\$rpc/google.internal.waa.v1.Waa/GenerateIT"
         // "https://www.youtube.com/api/jnn/v1/GenerateIT"
-<<<<<<< HEAD
-        val (integrityToken, expirationTimeInSeconds) = try {
-            val responseBody = fetch(
-                "https://www.youtube.com/api/jnn/v1/GenerateIT",
-                "[ \"${REQUEST_KEY}\", \"$botguardResponse\" ]",
-                BOTGUARD_HEADERS
-            ).body
-
-            Log.d(TAG, "GenerateIT response: ${responseBody.length} chars")
-            parseIntegrityTokenData(responseBody)
-        } catch (e: Exception) {
-            onInitializationErrorCloseAndCancel(asInitError(e))
-            return
-        }
-
-        // MOD: backport Instant.now().plusSeconds
-        // leave 10 minutes of margin just to be sure
-        //expirationInstant = Instant.now().plusSeconds(expirationTimeInSeconds - 600)
-        expirationMs = System.currentTimeMillis() + ((expirationTimeInSeconds - 600) * 1_000)
-        challengeInfo = challengeInfo?.withTtl(expirationTimeInSeconds)
-        stage = STAGE_MINTER
-
-        runOnMainThread {
-            if (closed) return@runOnMainThread
-            // NEWTUBE(pot-wv4): `else` - upstream also reported success after the error
-=======
         val responseBody = makeBotguardServiceRequest(
             "https://www.youtube.com/api/jnn/v1/GenerateIT",
             "[ \"${REQUEST_KEY}\", \"$botguardResponse\" ]",
@@ -475,19 +278,13 @@ internal class PoTokenWebView4 private constructor(
         expirationMs = System.currentTimeMillis() + ((expirationTimeInSeconds - 600) * 1_000)
 
         runOnMainThread {
->>>>>>> upstream/master
             webView.evaluateJavascriptLegacy(
                 """try {
                         getMinter = webPoSignalOutput[0]
                         mintCallback = getMinter($integrityToken)
                         if (typeof mintCallback === 'undefined')
                             $JS_INTERFACE.onJsInitializationError("mintCallback is not defined")
-<<<<<<< HEAD
-                        else
-                            ${JS_INTERFACE}.onJsInitializationDone($expirationTimeInSeconds)
-=======
                         ${JS_INTERFACE}.onJsInitializationDone($expirationTimeInSeconds)
->>>>>>> upstream/master
                         webPoSignalOutput = null
                         getMinter = null
                     } catch (error) {
@@ -501,31 +298,15 @@ internal class PoTokenWebView4 private constructor(
     @JavascriptInterface
     fun onJsInitializationDone(expirationTimeInSeconds: Long) {
         Log.d(TAG, "initialization finished, expiration=${expirationTimeInSeconds}s")
-<<<<<<< HEAD
-        stage = STAGE_DONE
-=======
->>>>>>> upstream/master
         onInitDone()
     }
     //endregion
 
     //region Obtaining poTokens
     override fun generatePoToken(identifier: String): String {
-<<<<<<< HEAD
-        // NEWTUBE(pot-wv4): no identifier in the log (a visitor or a video id)
-        Log.d(TAG, "generatePoToken() called")
-
-        if (closed) {
-            throw initError ?: PoTokenException("$TAG: generator is closed")
-        }
-
-        val latch = CountDownLatch(1)
-        var pot: String? = null
-=======
         Log.d(TAG, "generatePoToken() called with identifier $identifier")
         val latch = CountDownLatch(1)
         lateinit var pot: String
->>>>>>> upstream/master
 
         addPoTokenEmitter(identifier) {
             pot = it
@@ -535,10 +316,6 @@ internal class PoTokenWebView4 private constructor(
         val u8Identifier = stringToU8(identifier)
 
         runOnMainThread {
-<<<<<<< HEAD
-            if (closed) return@runOnMainThread
-=======
->>>>>>> upstream/master
             webView.evaluateJavascriptLegacy(
                 """try {
                         poTokenU8 = obtainPoToken($u8Identifier)
@@ -557,27 +334,11 @@ internal class PoTokenWebView4 private constructor(
             )
         }
 
-<<<<<<< HEAD
-        // NEWTUBE(pot-wv4): (b) upstream waited 10 s and then returned the unassigned lateinit
-        // (UninitializedPropertyAccessException). Same bound, a PoTokenException, and the emitter
-        // is dropped so a late answer has nobody to wake.
-        try {
-            awaitOrThrow(latch, MINT_TIMEOUT_MS, "$TAG mint")
-        } catch (e: PoTokenException) {
-            popPoTokenEmitter(identifier)
-            throw initError ?: e
-        }
-
-        initError?.let { throw it }
-
-        return pot ?: throw PoTokenException("$TAG: mint returned no token")
-=======
         latch.await(10, TimeUnit.SECONDS)
 
         initError?.let { throw it }
 
         return pot
->>>>>>> upstream/master
     }
 
     /**
@@ -586,11 +347,7 @@ internal class PoTokenWebView4 private constructor(
      */
     @JavascriptInterface
     fun onObtainPoTokenError(identifier: String, error: String) {
-<<<<<<< HEAD
-        val msg = "onObtainPoTokenError: error=$error"
-=======
         val msg = "onObtainPoTokenError: identifier=$identifier error=$error"
->>>>>>> upstream/master
         Log.e(TAG, msg)
         onInitializationErrorCloseAndCancel(buildExceptionForJsError(msg))
     }
@@ -601,22 +358,6 @@ internal class PoTokenWebView4 private constructor(
      */
     @JavascriptInterface
     fun onObtainPoTokenResult(identifier: String, poTokenU8: String) {
-<<<<<<< HEAD
-        val poToken = u8ToBase64(poTokenU8)
-
-        Log.d(TAG, "Generated poToken: ${poToken.length} chars")
-        popPoTokenEmitter(identifier)?.invoke(poToken)
-    }
-
-    override fun isExpired(): Boolean {
-        // MOD: java.time backport
-        //return Instant.now().isAfter(expirationInstant)
-        return System.currentTimeMillis() > expirationMs
-    }
-
-    override fun diagnostics(): String = challengeInfo?.toLogFields() ?: ""
-
-=======
         Log.d(TAG, "Generated poToken (before decoding): identifier=$identifier poTokenU8=$poTokenU8")
         val poToken = u8ToBase64(poTokenU8)
 
@@ -624,7 +365,6 @@ internal class PoTokenWebView4 private constructor(
         popPoTokenEmitter(identifier)?.invoke(poToken)
     }
 
->>>>>>> upstream/master
     //endregion
 
     //region Handling multiple emitters
@@ -633,11 +373,7 @@ internal class PoTokenWebView4 private constructor(
      * multiple poToken requests can be generated invparallel, and the results will be notified to
      * the right emitters.
      */
-<<<<<<< HEAD
-    private fun addPoTokenEmitter(identifier: String, emitter: (String?) -> Unit) {
-=======
     private fun addPoTokenEmitter(identifier: String, emitter: (String) -> Unit) {
->>>>>>> upstream/master
         synchronized(poTokenEmitters) {
             poTokenEmitters.add(Pair(identifier, emitter))
         }
@@ -648,11 +384,7 @@ internal class PoTokenWebView4 private constructor(
      * [identifier]. The emitter is supposed to be used immediately after to either signal a success
      * or an error.
      */
-<<<<<<< HEAD
-    private fun popPoTokenEmitter(identifier: String): ((String?) -> Unit)? {
-=======
     private fun popPoTokenEmitter(identifier: String): ((String) -> Unit)? {
->>>>>>> upstream/master
         return synchronized(poTokenEmitters) {
             poTokenEmitters.indexOfFirst { it.first == identifier }.takeIf { it >= 0 }?.let {
                 poTokenEmitters.removeAt(it).second
@@ -664,11 +396,7 @@ internal class PoTokenWebView4 private constructor(
      * Clears [poTokenEmitters] and returns its previous contents. The emitters are supposed to be
      * used immediately after to either signal a success or an error.
      */
-<<<<<<< HEAD
-    private fun popAllPoTokenEmitters(): List<Pair<String, (String?) -> Unit>> {
-=======
     private fun popAllPoTokenEmitters(): List<Pair<String, (String) -> Unit>> {
->>>>>>> upstream/master
         return synchronized(poTokenEmitters) {
             val result = poTokenEmitters.toList()
             poTokenEmitters.clear()
@@ -679,33 +407,6 @@ internal class PoTokenWebView4 private constructor(
 
     //region Utils
     /**
-<<<<<<< HEAD
-     * NEWTUBE(pot-wv4): replaces upstream's makeBotguardServiceRequest. Upstream merged the gRPC
-     * headers into every request (so the homepage GET carried `x-goog-api-key`, a Content-Type and
-     * both `Accept` and `accept`), called the 4-argument OkHttpManager.doRequest that our SharedModules
-     * fork lacks, and on a non-200 closed the generator but still returned the error body to be
-     * parsed. Here every non-200 or empty answer throws, and each caller decides what that means.
-     */
-    private fun fetch(url: String, data: String?, headers: Map<String, String>): PageAnswer {
-        val manager = OkHttpManager.instance()
-        val response = if (data == null)
-            manager.doGetRequest(url, headers)
-        else
-            manager.doPostRequest(url, headers, data, null)
-
-        return response.use {
-            val httpCode = it.code
-
-            if (httpCode != 200) {
-                throw HttpCodeException(httpCode)
-            }
-
-            val body = it.body?.string()
-                ?: throw PoTokenException("Response body is empty. Response code: $httpCode")
-
-            PageAnswer(body, it.request.url.host)
-        }
-=======
      * Makes a POST request to [url] with the given [data] by setting the correct headers. Calls
      * [onInitializationErrorCloseAndCancel] in case of any network errors and also if the response
      * does not have HTTP code 200, therefore this is supposed to be used only during
@@ -743,7 +444,6 @@ internal class PoTokenWebView4 private constructor(
         }
 
         return response.body()?.string()
->>>>>>> upstream/master
     }
 
     /**
@@ -752,28 +452,11 @@ internal class PoTokenWebView4 private constructor(
      */
     private fun onInitializationErrorCloseAndCancel(error: Throwable) {
         initError = error
-<<<<<<< HEAD
-        // NEWTUBE(pot-wv4): wake the waiting mints now; they read initError. Upstream dropped them
-        // and each one sat out its timeout.
-        popAllPoTokenEmitters().forEach { it.second(null) }
-        runOnMainThread {
-            // NEWTUBE(pot-wv4): a throwing cleanup (PoTokenProviderImpl already guards an NPE in
-            // clearHistory on old WebViews) would crash the main thread and skip onInitDone.
-            try {
-                close()
-            } catch (e: Exception) {
-                Log.e(TAG, "close() failed: ${e.javaClass.simpleName}")
-            } finally {
-                // throw error
-                onInitDone()
-            }
-=======
         popAllPoTokenEmitters()
         runOnMainThread {
             close()
             // throw error
             onInitDone()
->>>>>>> upstream/master
         }
     }
 
@@ -782,12 +465,6 @@ internal class PoTokenWebView4 private constructor(
      */
     @MainThread
     override fun close() {
-<<<<<<< HEAD
-        if (closed) return
-        closed = true
-
-=======
->>>>>>> upstream/master
         webView.clearHistory()
         // clears RAM cache and disk cache (globally for all WebViews)
         webView.clearCache(true)
@@ -811,46 +488,6 @@ internal class PoTokenWebView4 private constructor(
         //    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.3"
         private const val JS_INTERFACE = "PoTokenWebView"
         private const val BASE_URL = "https://jnn-pa.googleapis.com"
-<<<<<<< HEAD
-        private const val HOMEPAGE_URL = "https://www.youtube.com"
-        private const val INIT_TIMEOUT_MS = 20_000L
-        private const val MINT_TIMEOUT_MS = 10_000L
-
-        private const val STAGE_LOAD = "load"
-        private const val STAGE_HOMEPAGE = "homepage"
-        private const val STAGE_ATT_GET = "att-get"
-        private const val STAGE_BOTGUARD = "botguard"
-        private const val STAGE_GENERATE_IT = "generate-it"
-        private const val STAGE_MINTER = "minter"
-        private const val STAGE_DONE = "done"
-
-        // The BotGuard/InnerTube endpoints (GenerateIT, /att/get): upstream's defaults.
-        private val BOTGUARD_HEADERS = mapOf(
-            // replace the downloader user agent
-            "User-Agent" to USER_AGENT,
-            "Accept" to "application/json",
-            "Content-Type" to "application/json+protobuf",
-            "x-goog-api-key" to GOOGLE_API_KEY,
-            "x-user-agent" to "grpc-web-javascript/0.1",
-        )
-
-        /**
-         * NEWTUBE(pot-wv4): (d) the homepage GET as a browser page load: bgutil PR #243's three
-         * headers, plus yt-dlp's consent cookie. Without a consent cookie an EU cookieless load may
-         * be answered by a consent interstitial with no `ytAtN`, which would silently mean
-         * challenge=att-get for the mostly-Spanish users - a hypothesis (potoken-port.md §5.1 step
-         * 1.6); `pageHost=`/`homepageFail=` on the NetPath line show it on the first device run. No
-         * visitor cookie: bgutil's homepage carries none either (22/24), and the challenge is bound
-         * to the page's EVENT_ID, not to the /player visitor [inferred; arm C of §5.5].
-         */
-        private val HOMEPAGE_HEADERS = mapOf(
-            "User-Agent" to USER_AGENT,
-            "Accept" to "*/*",
-            "Accept-Language" to "en-US,en;q=0.7",
-            "Cookie" to "SOCS=CAI",
-        )
-=======
->>>>>>> upstream/master
 
         override fun newPoTokenGenerator(context: Context): PoTokenGenerator {
             if (hasThermalServiceBug(context)) {
@@ -863,103 +500,17 @@ internal class PoTokenWebView4 private constructor(
 
             val latch = CountDownLatch(1)
 
-<<<<<<< HEAD
-            // NEWTUBE(pot-wv4): a nullable holder instead of upstream's lateinit, see (a) below
-            val potWvRef = AtomicReference<PoTokenWebView4?>()
-            var initError: Throwable? = null
-
-            runOnMainThread {
-                val potWv = try {
-=======
             lateinit var potWv: PoTokenWebView4
             var initError: Throwable? = null
 
             runOnMainThread {
                 potWv = try {
->>>>>>> upstream/master
                     PoTokenWebView4(context) { latch.countDown() }
                 } catch (e: Throwable) {
                     initError = BadWebViewException("${e::class.simpleName}: ${e.message}")
                     latch.countDown()
                     return@runOnMainThread
                 }
-<<<<<<< HEAD
-                potWvRef.set(potWv)
-                // NEWTUBE(pot-wv4): upstream left this outside the try, so an exception here escaped
-                // a main-thread runnable (an app crash) instead of failing the build.
-                try {
-                    potWv.loadHtmlAndObtainBotguard(context)
-                } catch (e: Exception) {
-                    potWv.onInitializationErrorCloseAndCancel(
-                        BadWebViewException("${e::class.simpleName}: ${e.message}"))
-                }
-            }
-
-            val completed = latch.await(INIT_TIMEOUT_MS, TimeUnit.MILLISECONDS)
-
-            initError?.let { throw it }
-
-            val potWv = potWvRef.get()
-
-            // NEWTUBE(pot-wv4): (a) upstream read potWv.initError before checking `completed`, so a
-            // timeout before the main thread had built the generator threw
-            // UninitializedPropertyAccessException - the bug 795091f7 fixed in PoTokenWebView.
-            // A timed-out generator is also closed: its JavaBridge thread may still finish the
-            // homepage or BotGuard later and would otherwise keep a live WebView nobody owns. The
-            // close is posted behind the construction above, so it always finds the instance.
-            if (!completed || potWv == null) {
-                val error = PoTokenException("${TAG}: failed to initialize within ${INIT_TIMEOUT_MS / 1_000} s")
-                logInitFailure(potWv, error, timedOut = true)
-                runOnMainThread {
-                    try {
-                        potWvRef.get()?.close()
-                    } catch (e: Exception) {
-                        Log.e(TAG, "close() failed: ${e.javaClass.simpleName}")
-                    }
-                }
-                throw error
-            }
-
-            potWv.initError?.let {
-                logInitFailure(potWv, it, timedOut = false)
-                throw it
-            }
-
-            return potWv
-        }
-
-        /**
-         * NEWTUBE(pot-wv4): one secret-free NetPath line when a build fails, so a fallback to
-         * PoTokenWebView (`fallbackFrom=PoTokenWebView4` on the web-pot-session line) can be read
-         * against the step that failed and what the homepage returned.
-         */
-        private fun logInitFailure(potWv: PoTokenWebView4?, error: Throwable, timedOut: Boolean) {
-            android.util.Log.w("NetPath", "web-pot-wv4 failed stage=" + (potWv?.stage ?: STAGE_LOAD)
-                    + " timeout=" + (if (timedOut) "y" else "n")
-                    + " error=" + error.javaClass.simpleName
-                    + (potWv?.diagnostics() ?: ""))
-        }
-
-        /**
-         * NEWTUBE(pot-wv4): the error an init step failed with, as the provider expects it: a
-         * PoTokenException (it then falls back to PoTokenWebView), never a raw network exception.
-         */
-        private fun asInitError(e: Throwable): Throwable =
-            if (e is PoTokenException || e is BadWebViewException) e
-            else PoTokenException("${e.javaClass.simpleName}: ${e.message}")
-
-        /**
-         * Runs [runnable] on the main thread using `Handler(Looper.getMainLooper()).post()`, and
-         * if the `post` fails emits an error on [emitterIfPostFails].
-         */
-        private fun runOnMainThread(
-            runnable: Runnable
-        ) {
-            if (!Handler(Looper.getMainLooper()).post(runnable)) {
-                throw PoTokenException("Could not run on main thread")
-            }
-        }
-=======
                 potWv.loadHtmlAndObtainBotguard(context)
             }
 
@@ -971,6 +522,5 @@ internal class PoTokenWebView4 private constructor(
 
             return potWv
         }
->>>>>>> upstream/master
     }
 }

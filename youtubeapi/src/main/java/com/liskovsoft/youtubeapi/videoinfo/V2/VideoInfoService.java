@@ -1,72 +1,3 @@
-<<<<<<< HEAD
-package com.liskovsoft.youtubeapi.videoinfo.V2;
-
-import android.content.Context;
-import android.net.ConnectivityManager;
-import android.net.Network;
-import android.net.NetworkCapabilities;
-
-import androidx.annotation.Nullable;
-
-import com.liskovsoft.sharedutils.helpers.Helpers;
-import com.liskovsoft.sharedutils.mylogger.Log;
-import com.liskovsoft.sharedutils.prefs.GlobalPreferences;
-import com.liskovsoft.youtubeapi.app.AppService;
-import com.liskovsoft.youtubeapi.app.PoTokenGate;
-import com.liskovsoft.youtubeapi.app.nsigsolver.impl.V8ChallengeProvider;
-import com.liskovsoft.youtubeapi.common.helpers.AppClient;
-import com.liskovsoft.googlecommon.common.helpers.RetrofitHelper;
-import com.liskovsoft.youtubeapi.videoinfo.V2.sources.KidsChannelMemory;
-import com.liskovsoft.youtubeapi.videoinfo.V2.sources.LiveCardNotes;
-import com.liskovsoft.youtubeapi.videoinfo.V2.sources.PhoneSourcePlanner;
-import com.liskovsoft.youtubeapi.videoinfo.V2.sources.PlayerSource;
-import com.liskovsoft.youtubeapi.videoinfo.V2.sources.PlayerSourceCatalog;
-import com.liskovsoft.youtubeapi.videoinfo.V2.sources.PlaybackWallMemory;
-import com.liskovsoft.youtubeapi.videoinfo.V2.sources.RecentRefusals;
-import com.liskovsoft.youtubeapi.videoinfo.V2.sources.SourceWinnerHint;
-import com.liskovsoft.googlecommon.common.helpers.RetrofitOkHttpHelper;
-import com.liskovsoft.youtubeapi.service.internal.MediaServiceData;
-import com.liskovsoft.youtubeapi.innertube.initialresponse.InitialResponseService;
-import com.liskovsoft.youtubeapi.videoinfo.VideoInfoServiceBase;
-import com.liskovsoft.youtubeapi.videoinfo.models.BotCheckDetector;
-import com.liskovsoft.youtubeapi.videoinfo.models.CaptionTrack;
-import com.liskovsoft.youtubeapi.videoinfo.models.TranslationLanguage;
-import com.liskovsoft.youtubeapi.videoinfo.models.VideoInfo;
-import com.liskovsoft.youtubeapi.videoinfo.models.VideoInfoHls;
-import com.liskovsoft.youtubeapi.videoinfo.models.VideoInfoReel;
-
-import java.util.Arrays;
-import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
-import java.util.concurrent.atomic.AtomicLong;
-
-import retrofit2.Call;
-
-public class VideoInfoService extends VideoInfoServiceBase {
-    private static final String TAG = VideoInfoService.class.getSimpleName();
-    private static volatile VideoInfoService sInstance;
-    private final VideoInfoApi mVideoInfoApi;
-    private final static AppClient[] VIDEO_INFO_TYPE_LIST = {
-            AppClient.WEB_EMBED, // Restricted (18+) videos
-            AppClient.ANDROID_VR, // doesn't require pot and cipher (often hangs?)
-            AppClient.ANDROID_REEL, // doesn't require pot and cipher
-            AppClient.TV, // Supports auth. Fixes "please sign in" bug!
-            AppClient.WEB, // Fix video clip blocked in current location
-            AppClient.WEB_SAFARI,
-            AppClient.IOS,
-            AppClient.GEO, // Fix video clip blocked in current location
-            AppClient.MWEB, // single audio language
-            AppClient.TV_LEGACY,
-            AppClient.TV_DOWNGRADED,
-            AppClient.TV_EMBED, // single audio language
-            AppClient.TV_SIMPLY, // hangs?
-            //AppClient.ANDROID_SDK_LESS, // doesn't require pot (hangs on cronet!)
-    };
-    // === Mobile fast-start (NewTube touch flavor) =========================================
     // When enabled by the mobile flavor, getVideoInfo asks the sources in PhoneSourcePlanner's
     // order (netbench LANES.md), led by a no-PO-token / no-cipher client (PREFERRED_FIRST_CLIENT).
     // TV builds never enable this flag, so they keep the WEB_EMBED-first order and unbounded
@@ -4821,4 +4752,3 @@ public class VideoInfoService extends VideoInfoServiceBase {
         return videoInfo != null && videoInfo.hasSubtitles() && (videoInfo.getTranslationLanguages() == null || videoInfo.getTranslationLanguages().size() < 100);
     }
 }
->>>>>>> upstream/master

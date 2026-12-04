@@ -17,11 +17,7 @@ public class YouTubeMediaFormat implements MediaFormat {
     private String mMimeType;
     private String mITag;
     private boolean mIsDrc;
-<<<<<<< HEAD
-    private Float mLoudnessDb;
-=======
     private boolean mIsVb;
->>>>>>> upstream/master
     private String mClen;
     private String mBitrate;
     private String mProjectionType;
@@ -81,13 +77,7 @@ public class YouTubeMediaFormat implements MediaFormat {
         String iTag = format.getITag() == 0 ? "" : String.valueOf(format.getITag());
         mediaFormat.mITag = iTag;
         mediaFormat.mIsDrc = format.isDrc();
-<<<<<<< HEAD
-        mediaFormat.mLoudnessDb = format.getLoudnessDb();
-        mediaFormat.mXtags = format.getXtags();
-        mediaFormat.mAudioTrackId = format.getAudioTrackId();
-=======
         mediaFormat.mIsVb = format.isVb();
->>>>>>> upstream/master
         mediaFormat.mClen = format.getContentLength();
         String bitrate = format.getBitrate() == 0 ? "" : String.valueOf(format.getBitrate());
         mediaFormat.mBitrate = bitrate;

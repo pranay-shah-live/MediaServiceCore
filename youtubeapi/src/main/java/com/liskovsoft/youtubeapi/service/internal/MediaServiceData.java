@@ -19,12 +19,7 @@ import com.liskovsoft.youtubeapi.app.potokencloud.PoTokenResponse;
 
 import java.util.UUID;
 
-<<<<<<< HEAD
-import io.reactivex.rxjava3.disposables.Disposable;
-import kotlin.Triple;
-=======
 import io.reactivex.disposables.Disposable;
->>>>>>> upstream/master
 
 public class MediaServiceData {
     private static final String TAG = MediaServiceData.class.getSimpleName();

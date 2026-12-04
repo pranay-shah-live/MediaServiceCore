@@ -5,7 +5,6 @@ import kotlinx.coroutines.runBlocking
 internal object YouTubeInfoExtractor: InfoExtractor() {
     val cache: CacheService = CacheService
 
-<<<<<<< HEAD
     private class PlayerMemo {
         var url: String? = null
         var body: String? = null

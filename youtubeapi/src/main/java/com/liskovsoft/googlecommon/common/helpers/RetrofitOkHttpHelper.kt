@@ -9,34 +9,6 @@ import okhttp3.Headers
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
-<<<<<<< HEAD
-import okio.Buffer
-import java.io.IOException
-import java.security.MessageDigest
-import java.util.Collections
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicLong
-import java.util.concurrent.TimeUnit
-
-internal object RetrofitOkHttpHelper {
-    // Open-path stall bound: /player + /next gate every video open (and each failover-ring step),
-    // so a stalled host must fail in 8s instead of the shared 20s OkHttp defaults.
-    private const val OPEN_PATH_TIMEOUT_MS = 8_000
-    // Browse/search/feed reads may legitimately take longer than /player, but a TCP/TLS route that
-    // cannot connect should not leave the UI skeleton waiting on the shared 20s connect default.
-    // Read/write timeouts remain untouched and OkHttp's normal connection recovery still applies.
-    private const val API_CONNECT_TIMEOUT_MS = 10_000
-    private const val PLAYER_PATH = "/youtubei/v1/player"
-    private const val NEXT_PATH = "/youtubei/v1/next"
-    private const val YOUTUBE_ORIGIN = "https://www.youtube.com"
-    private val authSkipList = Collections.synchronizedList(mutableListOf<Request>())
-    private val playerRequestIds = AtomicLong()
-    private val nextRequestIds = AtomicLong()
-    private val apiRequestIds = AtomicLong()
-
-    @JvmStatic
-    val authHeaders: MutableMap<String, String> = ConcurrentHashMap()
-=======
 import java.util.concurrent.CopyOnWriteArrayList
 
 internal object RetrofitOkHttpHelper {
@@ -44,7 +16,6 @@ internal object RetrofitOkHttpHelper {
 
     @JvmStatic
     val authHeaders = mutableMapOf<String, String>()
->>>>>>> upstream/master
 
     @JvmStatic
     val client: OkHttpClient by lazy { createClient() }

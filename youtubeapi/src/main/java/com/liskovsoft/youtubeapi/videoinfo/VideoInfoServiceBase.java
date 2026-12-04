@@ -192,59 +192,7 @@ public abstract class VideoInfoServiceBase {
             }
         urlHolders.add(videoInfo.getUrlHolder());
 
-<<<<<<< HEAD
-        List<String> nParams = extractNParams(urlHolders);
-        List<String> sParams = extractSParams(urlHolders);
-        long sigStartMs = android.os.SystemClock.elapsedRealtime();
-        // NEWTUBE(hls-vod-fold): the HLS manifest's challenge rides the bulk solve, as one more
-        // entry after the holders' (see setFoldHlsChallenge).
-        String manifestN = sFoldHlsChallenge ? vodHlsChallenge(videoInfo) : null;
-        List<String> nSolve = nParams;
-        List<String> sSolve = sParams;
-        if (manifestN != null) {
-            nSolve = new ArrayList<>(nParams);
-            nSolve.add(manifestN);
-            sSolve = new ArrayList<>(sParams);
-            sSolve.add(null);
-        }
-        // NEWTUBE(player-js-gate): nothing to solve asks nothing of the player (see
-        // setSkipSolveWithoutChallenges); anything to solve waits for the validated player.
-        boolean solve = !sSkipSolveWithoutChallenges || hasChallenge(nSolve, sSolve);
-        if (!solve && mAppService.isPlayerJsValidationPending()) {
-            android.util.Log.d("NetPath", "player-js-gate transform video="
-                    + videoInfo.getVideoDetails().getVideoId() + " client=" + videoInfo.getClient()
-                    + " solve=none validation=pending");
-        }
-        Pair<List<String>, List<String>> result = solve ? mAppService.bulkSigExtract(nSolve, sSolve) : null;
-        String manifestSolved = null;
-        if (manifestN != null && result != null) {
-            List<String> nOut = result.getFirst();
-            List<String> sOut = result.getSecond();
-            boolean split = nOut != null && nOut.size() == nSolve.size();
-            if (split) {
-                manifestSolved = nOut.get(nOut.size() - 1);
-                nOut = new ArrayList<>(nOut.subList(0, nParams.size()));
-            }
-            if (sOut != null && sOut.size() == sSolve.size()) {
-                sOut = new ArrayList<>(sOut.subList(0, sParams.size()));
-            }
-            result = new Pair<>(nOut, sOut);
-        }
-        // The V8 solve is charged per DISTINCT param, not per format, and it is the only part of
-        // the transform that costs real CPU -- so log both counts next to the elapsed time. Without
-        // them a slow transform is indistinguishable between "many distinct challenges" (which
-        // lazy per-itag deciphering could fix) and "cold V8" (which it could not).
-        android.util.Log.d("NetPath", "player-sig video=" + videoInfo.getVideoDetails().getVideoId()
-                + " holders=" + urlHolders.size()
-                + " n=" + distinctCount(nParams) + "/" + nonNullCount(nParams)
-                + " s=" + distinctCount(sParams) + "/" + nonNullCount(sParams)
-                + " nOut=" + FormatTransformDiagnostics.summarize(nParams, result != null ? result.getFirst() : null)
-                + " sOut=" + FormatTransformDiagnostics.summarize(sParams, result != null ? result.getSecond() : null)
-                + " ms=" + (android.os.SystemClock.elapsedRealtime() - sigStartMs)
-                + (manifestN != null ? " hlsN=" + (manifestSolved != null ? "folded" : "missed") : ""));
-=======
         Pair<List<String>, List<String>> result = mAppService.bulkSigExtract(videoInfo.getClient(), extractNParams(urlHolders), extractSParams(urlHolders));
->>>>>>> upstream/master
 
         if (result != null) {
             applyNParams(urlHolders, result.getFirst());

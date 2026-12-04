@@ -103,20 +103,11 @@ public class VideoInfoApiHelper {
         return new QueryBuilder(client)
                 .setVideoId(videoId)
                 .setClickTrackingParams(clickTrackingParams)
-<<<<<<< HEAD
-                .setPoToken(poToken)
-                .setVisitorData(visitorData)
-                .setEncryptedHostFlags(encryptedHostFlags)
-                .setReadAheadPlayerData(readAhead != null ? readAhead.clientPlaybackNonce : null,
-                        readAhead != null ? readAhead.signatureTimestamp : null)
-                .enableGeoFix(enableGeoFix) // may broke other functionality
-=======
                 .setPoToken(PoTokenGate.getPoToken(client, videoId))
                 .setLivingRoomPoTokenId(PoTokenGate.getLivingRoomPoTokenId(client))
                 .setVisitorData(PoTokenGate.getVisitorData(client))
                 .setReloadPlaybackToken(ReloadPlaybackGate.getToken(videoId))
                 .enableGeoFix(enableGeoFix) // may break other functionality
->>>>>>> upstream/master
                 .build();
     }
 }

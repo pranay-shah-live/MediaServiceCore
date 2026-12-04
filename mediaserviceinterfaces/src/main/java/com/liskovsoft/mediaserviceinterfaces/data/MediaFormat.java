@@ -22,11 +22,7 @@ public interface MediaFormat extends Comparable<MediaFormat> {
     String getBitrate();
     String getProjectionType();
     String getXtags();
-<<<<<<< HEAD
-    default String getAudioTrackId() { return null; }
-=======
     String getAudioTrackId();
->>>>>>> upstream/master
     int getWidth();
     int getHeight();
     String getIndex();

@@ -529,43 +529,6 @@ internal abstract class BaseChallengeProvider: JsRuntimeChalBaseJCP() {
         v8Runtime = null
         runtimeReleases++
     }
-<<<<<<< HEAD:youtubeapi/src/main/java/com/liskovsoft/youtubeapi/app/nsigsolver/impl/V8ChallengeProvider.kt
-
-    fun warmup() {
-        lane.warmup("init", null) {
-            initRuntime()
-        }
-    }
-
-    fun shutdown() {
-        lane.solve(V8Lane.KIND_RELEASE) {
-            disposeRuntime()
-        }
-    }
-
-    @JvmStatic
-    fun setKeepRuntimeAlive(enabled: Boolean) {
-        keepAlive = enabled
-        if (!enabled) {
-            shutdown()
-        }
-    }
-
-    /** Java-callable alias for [shutdown]: an object's own members are not @JvmStatic. */
-    @JvmStatic
-    fun releaseRuntime() {
-        shutdown()
-    }
-
-    fun forceRecreate() {
-        lane.solve(V8Lane.KIND_RELEASE) {
-            disposeRuntime()
-
-            initRuntime()
-        }
-    }
-=======
->>>>>>> upstream/master:youtubeapi/src/main/java/com/liskovsoft/youtubeapi/app/nsigsolver/impl/BaseChallengeProvider.kt
 
     private fun shutdownIfNeeded() {
         // NOTE: Possible Invalid thread access if using RxHelper runAsync

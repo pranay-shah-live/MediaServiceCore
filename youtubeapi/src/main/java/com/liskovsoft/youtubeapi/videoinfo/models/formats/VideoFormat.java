@@ -91,10 +91,6 @@ public class VideoFormat {
     private int mMaxDvrDurationSec;
     @JsonPath("$.isDrc")
     private boolean mIsDrc;
-<<<<<<< HEAD
-    @JsonPath("$.loudnessDb")
-    private Number mLoudnessDb; // NEWTUBE(loudness): Number, an integral JSON value maps to Integer
-=======
     @JsonPath("$.isVb")
     private boolean mIsVb;
     // A live stream's caption formats (text/mp4) name the caption track they carry
@@ -104,7 +100,6 @@ public class VideoFormat {
     private String mCaptionVssId;
     @JsonPath("$.captionTrack.kind")
     private String mCaptionKind;
->>>>>>> upstream/master
     private VideoUrlHolder mUrlHolder;
 
     public String getUrl() {
@@ -135,14 +130,8 @@ public class VideoFormat {
         return mIsDrc;
     }
 
-<<<<<<< HEAD
-    /** NEWTUBE(loudness): dB relative to the answer's loudness target, null when not given. */
-    public Float getLoudnessDb() {
-        return mLoudnessDb != null ? mLoudnessDb.floatValue() : null;
-=======
     public boolean isVb() {
         return mIsVb;
->>>>>>> upstream/master
     }
 
     public String getContentLength() {
@@ -179,13 +168,10 @@ public class VideoFormat {
         mXtags = xtags;
     }
 
-<<<<<<< HEAD
-=======
     public String getAudioTrackId() {
         return mAudioTrackId;
     }
 
->>>>>>> upstream/master
     public boolean isAutoDubbed() {
         return mIsAutoDubbed;
     }

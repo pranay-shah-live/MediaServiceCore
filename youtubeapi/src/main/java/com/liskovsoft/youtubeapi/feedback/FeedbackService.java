@@ -34,38 +34,8 @@ public class FeedbackService {
         Call<FeedbackResponse> wrapper = mFeedbackApi.setNotInterested(
                 FeedbackApiHelper.getNotInterestedQuery(feedbackToken));
         RetrofitHelper.get(wrapper); // ignore result
-<<<<<<< HEAD
-        // The same feedback endpoint removes history entries. A later replay must be
-        // allowed to create a new record instead of reusing the removed one.
-        TrackingService.instance().clearCache();
-    }
-
-    /**
-     * NEWTUBE(not-interested): {@link #markAsNotInterested} that keeps YouTube's answer - the HTTP
-     * status (-1 when no response arrived) and whether the token was processed.
-     */
-    public FeedbackResult sendFeedback(String feedbackToken) {
-        Call<FeedbackResponse> wrapper = mFeedbackApi.setNotInterested(
-                FeedbackApiHelper.getNotInterestedQuery(feedbackToken));
-        Response<FeedbackResponse> response = RetrofitHelper.getResponse(wrapper);
-        int code = response != null ? response.code() : -1;
-        boolean processed = response != null && response.body() != null && response.body().isProcessed();
-
-        return new FeedbackResult() {
-            @Override
-            public int getCode() {
-                return code;
-            }
-
-            @Override
-            public boolean isProcessed() {
-                return processed;
-            }
-        };
-=======
 
         TrackingService.instance().clearCache(); // fix when a user removed video from history and then play it immediately
->>>>>>> upstream/master
     }
 
     public FeedbackReasons getReasons(String feedbackToken) {

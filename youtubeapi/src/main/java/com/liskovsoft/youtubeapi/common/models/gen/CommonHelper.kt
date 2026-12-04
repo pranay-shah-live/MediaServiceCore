@@ -230,12 +230,8 @@ internal fun TileItem.isUpcoming() = BADGE_STYLE_UPCOMING == getBadgeStyle()
 internal fun TileItem.isMovie() = STATUS_STYLE_MOVIE == getStatusStyle() && getVideoId() == null // a movie has browseId instead of videoId
 // MEETUBE(shorts): History's Shorts are plain tiles with no Shorts badge or style; their tap opens the reel player.
 internal fun TileItem.isShorts() = BADGE_STYLE_SHORTS == getBadgeStyle() || TILE_STYLE_SHORTS == getTileStyle()
-<<<<<<< HEAD
-        || onSelectCommand?.reelWatchEndpoint != null
-=======
         || REEL_STYLE_SHORTS == getReelStyle()
 internal fun TileItem.isMix() = ICON_TYPE_MIX == getIconType()
->>>>>>> upstream/master
 internal fun TileItem.getQuery() = onSelectCommand?.getQuery()
 private fun TileItem.Header.getBadgeStyle() = tileHeaderRenderer?.thumbnailOverlays?.firstNotNullOfOrNull { it?.thumbnailOverlayTimeStatusRenderer?.style }
 private fun TileItem.Header.getIconType() = tileHeaderRenderer?.thumbnailOverlays?.firstNotNullOfOrNull { it?.thumbnailOverlayTimeStatusRenderer?.icon?.getType() }
@@ -369,11 +365,7 @@ internal fun ItemWrapper.isMovie() = getVideoItem()?.isMovie() ?: getTileItem()?
 // NEWTUBE(shorts): a lockupViewModel Short (search results, the Home/channel Shorts shelves on TVHTML5)
 // carries no Shorts badge or style - only its contentType and its tap command (a reelWatchEndpoint) say it.
 internal fun ItemWrapper.isShorts() = reelItemRenderer != null || shortsLockupViewModel != null || getVideoItem()?.isShorts() ?: getTileItem()?.isShorts() ?: false
-<<<<<<< HEAD
-        || getLockupItem()?.isShorts() == true
-=======
 internal fun ItemWrapper.isMix() = getTileItem()?.isMix() ?: false
->>>>>>> upstream/master
 internal fun ItemWrapper.getDescriptionText() = getTileItem()?.getRichTextTileText()
 internal fun ItemWrapper.getContinuationToken() = getTileItem()?.getContinuationToken() ?: getContinuationItem()?.getContinuationToken()
 internal fun ItemWrapper.getFeedbackToken() = getFeedbackTokens()?.getOrNull(0)

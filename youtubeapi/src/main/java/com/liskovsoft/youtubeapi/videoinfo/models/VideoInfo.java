@@ -152,25 +152,12 @@ public class VideoInfo {
     @JsonPath("$.playerConfig.mediaCommonConfig.mediaUstreamerRequestConfig.videoPlaybackUstreamerConfig")
     private String mVideoPlaybackUstreamerConfig; // SABR config
 
-<<<<<<< HEAD
-    /**
-     * NEWTUBE(auth-probe): the SERVER's own view of whether this request was signed in.
-     * {@link #isAuth()} is set from our outgoing flag, so it only says we ATTACHED a credential -
-     * it cannot distinguish "the account was honoured" from "the header was ignored and the video
-     * was served anonymously". YouTube echoes the truth back in the GFEEDBACK service tracking
-     * params as {@code logged_in=1|0}; the same shape the guide response already parses
-     * (browse/v1 Guide + TrackingParam).
-     */
-    @JsonPath("$.responseContext.serviceTrackingParams[*]")
-    private List<TrackingParam> mTrackingParams;
-=======
     @JsonPath("$.endscreen.endscreenRenderer.elements[*].endscreenElementRenderer")
     private List<EndScreenElement> mEndScreenElements;
 
     // Set when the response has an end screen, even one without cards
     @JsonPath("$.endscreen.endscreenRenderer.startMs")
     private String mEndScreenStartMs;
->>>>>>> upstream/master
 
     // Values used in tracking actions
     private String mEventId;
@@ -296,12 +283,6 @@ public class VideoInfo {
     }
 
     public boolean isUnplayable() {
-<<<<<<< HEAD
-        // NEWTUBE(delivery): VodDelivery - a SABR-only answer may still play over its HLS manifest.
-        return isUnknownRestricted() || isVisibilityRestricted() || isAgeRestricted()
-                || (isAdaptiveFormatsBroken() && !SabrVodCapability.accepts(this)
-                        && !VodDelivery.acceptsHls(this));
-=======
         return isUnknownRestricted() || isVisibilityRestricted() || isAgeRestricted() || isPostLiveSabrOnly() || isAdaptiveFormatsBroken();
     }
 
@@ -332,7 +313,6 @@ public class VideoInfo {
         AdaptiveVideoFormat format = mAdaptiveFormats.get(0);
 
         return format.isBroken() && format.getIndex() == null;
->>>>>>> upstream/master
     }
 
     /**
@@ -493,51 +473,6 @@ public class VideoInfo {
         return Helpers.toString(ServiceHelper.createInfo(mPlayabilityReason, mPlayabilityDescription));
     }
 
-<<<<<<< HEAD
-    public String getRawPlayabilityStatus() {
-        return mPlayabilityStatus;
-    }
-
-    public boolean isLoginRequired() {
-        return STATUS_LOGIN_REQUIRED.equals(mPlayabilityStatus);
-    }
-
-    // NEWTUBE(embed-reroll): the visitorData the /player request carried; not from the answer.
-    private String mRequestVisitorData;
-
-    public String getRequestVisitorData() {
-        return mRequestVisitorData;
-    }
-
-    public void setRequestVisitorData(String visitorData) {
-        mRequestVisitorData = visitorData;
-    }
-
-    public boolean isBotCheckRequired() {
-        return mIsBotCheckRequired
-                || BotCheckDetector.isExplicitBotCheck(mPlayabilityStatus, getPlayabilityStatus());
-    }
-
-    public void setBotCheckRequired(boolean required) {
-        mIsBotCheckRequired = required;
-    }
-
-    /**
-     * NEWTUBE(botwall): a stand-alone "confirm you're not a bot" verdict with no media and no
-     * videoDetails, so it can answer ANY video without carrying another video's metadata into it
-     * (VideoLoaderController syncs whatever details it is handed onto the open video). Used where a
-     * walled network is answered without asking anyone, and by the debug-only wall injection.
-     */
-    public static VideoInfo botCheckVerdict(String reason, boolean auth) {
-        VideoInfo info = new VideoInfo();
-        info.mPlayabilityStatus = STATUS_LOGIN_REQUIRED;
-        info.mPlayabilityReason = reason;
-        info.mIsAuth = auth;
-        info.mIsBotCheckRequired = true;
-        return info;
-    }
-
-=======
     /**
      * E.g. OK, LOGIN_REQUIRED or UNPLAYABLE. Why, as the user is shown it, is {@link #getPlayabilityReason()}.
      */
@@ -545,7 +480,6 @@ public class VideoInfo {
         return mPlayabilityStatus;
     }
 
->>>>>>> upstream/master
     public String getStoryboardSpec() {
         return mStoryboardSpec;
     }
@@ -773,15 +707,9 @@ public class VideoInfo {
     /**
      * TODO: remove when SABR parser will be fixed
      */
-<<<<<<< HEAD
-    public boolean isAdaptiveFormatsBroken() {
-        // TODO: remove when SABR parser will be fixed
-        if (mAdaptiveFormats == null || mAdaptiveFormats.isEmpty()) {
-=======
     private boolean isAdaptiveFormatsBroken() {
         // NOTE: live SABR formats are experimental
         if (mAdaptiveFormats == null || mAdaptiveFormats.isEmpty() || MediaServiceData.instance().isSabrLiveEnabled()) {
->>>>>>> upstream/master
             return false;
         }
 
