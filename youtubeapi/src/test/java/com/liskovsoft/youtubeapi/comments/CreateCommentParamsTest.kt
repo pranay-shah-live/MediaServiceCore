@@ -26,6 +26,13 @@ class CreateCommentParamsTest {
     }
 
     @Test
+    fun updateParamsMatchTheOnesThatEdited() {
+        // The edit that went through with the TV sign-in on 2026-12-09 (issue #483).
+        assertEquals("ChpVZ3dkUXBLakpqZWRYdUgtSXJsNEFhQUJBZyILR3FYRjRMcGM3YUE%3D",
+            CommentsApiParams.updateCommentParams("GqXF4Lpc7aA", "UgwdQpKjJjedXuH-Irl4AaABAg"))
+    }
+
+    @Test
     fun aReplyIdIsWrittenWhole() {
         val replyId = "Ugws8WkM4-stbgyJzI54AaABAg.AbOBNn0tNCeAbOBPW6vShG"
         val bytes = decode(CommentsApiParams.deleteCommentParams("jNQXAC9IVRw", replyId))

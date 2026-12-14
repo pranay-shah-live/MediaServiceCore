@@ -11,6 +11,7 @@ import com.liskovsoft.sharedutils.helpers.Helpers
 import com.liskovsoft.sharedutils.okhttp.OkHttpManager
 import com.liskovsoft.youtubeapi.common.helpers.AppClient
 import com.liskovsoft.youtubeapi.innertube.models.PlayerResult
+import com.liskovsoft.youtubeapi.innertube.utils.getStoryboardSpec
 import com.liskovsoft.youtubeapi.videoinfo.models.VideoInfo
 import java.util.regex.Pattern
 
@@ -45,6 +46,10 @@ internal object InitialResponseService {
         return null
     }
 
+    /** MEETUBE(issue #500): the watch page's storyboard spec; only the web's has the 320x180 level. */
+    @JvmStatic
+    fun getStoryboardSpec(videoId: String): String? = getPlayerResult(videoId)?.getStoryboardSpec()
+
     private fun getPlayerResponse(videoId: String, auth: Boolean = false): String? {
         val result = makeRequest("https://www.youtube.com/watch?v=$videoId&bpctr=9999999999&has_verified=1", auth)
 
@@ -62,6 +67,6 @@ internal object InitialResponseService {
             if (auth) RetrofitOkHttpHelper.authHeaders else null
         )
 
-        return if (response.isSuccessful) response.body()?.string() else null
+        return if (response.isSuccessful) response.body?.string() else null
     }
 }

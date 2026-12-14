@@ -33,6 +33,7 @@ public class YouTubeRssParser {
     private static final String TAG_STATISTICS = "media:statistics";
     private static final String TAG_AUTHOR = "author";
     private static final String TAG_AUTHOR_NAME = "name";
+    private static final String TAG_LINK = "link";
     private InputStream mContent;
     private XmlPullParser mParser;
 
@@ -137,6 +138,11 @@ public class YouTubeRssParser {
                 case TAG_TITLE:
                     item.setTitle(readTagContent(TAG_TITLE));
                     break;
+                case TAG_LINK: // MEETUBE(subs shorts): a Short links to /shorts/ID, a video to /watch
+                    String href = readTagAttribute(TAG_LINK, "href");
+                    item.setIsShorts(href != null && href.contains("/shorts/"));
+                    mParser.next();
+                    break;
                 case TAG_PUBLISHED:
                     item.setPublishedDate(DateHelper.toUnixTimeMs(readTagContent(TAG_PUBLISHED)));
                     break;
@@ -157,7 +163,7 @@ public class YouTubeRssParser {
 
         if (item.getSecondTitle() == null) {
             item.setSecondTitle(YouTubeHelper.createInfo(
-                    item.getAuthor(), ServiceHelper.prettyCount(item.getViewCount()),
+                    item.getAuthor(), item.getViewCount() > 0 ? ServiceHelper.prettyCount(item.getViewCount()) : null, // MEETUBE: a fresh Short's feed says 0
                         DateHelper.toShortDate(item.getPublishedDate(), true, true, false)));
         }
 

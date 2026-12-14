@@ -544,11 +544,20 @@ internal data class LockupItem(
                     val metadataRows: List<MetadataRow?>?
                 ) {
                     data class MetadataRow(
-                        val metadataParts: List<MetadataPart?>?
+                        val metadataParts: List<MetadataPart?>?,
+                        val badges: List<Badge?>? // Members only
                     ) {
                         data class MetadataPart(
                             val text: TextItem?
                         )
+                        data class Badge(
+                            val badgeViewModel: BadgeViewModel?
+                        ) {
+                            data class BadgeViewModel(
+                                val badgeText: String?,
+                                val badgeStyle: String?
+                            )
+                        }
                     }
                 }
             }
@@ -635,7 +644,7 @@ internal data class ThumbnailOverlayItem(
     data class ThumbnailOverlayTimeStatusRenderer(
         val text: TextItem?,
         val style: String?,
-        val icon: IconItem?
+        val icon: IconItem? // MEETUBE(music pill): "AUDIO" on a music video
     )
 
     data class ThumbnailOverlayResumePlaybackRenderer(

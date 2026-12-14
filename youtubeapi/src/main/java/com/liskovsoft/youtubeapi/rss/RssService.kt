@@ -32,6 +32,35 @@ internal object RssService {
         }
     }
 
+    /**
+     * MEETUBE(subs shorts): the Shorts among each channel's last 15 uploads, newest first. The TV
+     * Subscriptions feed carries only one shelf of 30 Shorts and no later page has any.
+     */
+    @JvmStatic
+    fun getShortsFeed(vararg channelIds: String): MediaGroup? {
+        val items = try {
+            runBlocking {
+                channelIds.take(MAX_ITEMS).map { async(Dispatchers.IO) { fetchShorts(it) } }
+                    .mapNotNull { it.await() }.flatten().toMutableList()
+            }
+        } catch (e: InterruptedException) {
+            return null
+        }
+
+        items.sortByDescending { it.publishedDate }
+
+        return YouTubeMediaGroup(MediaGroup.TYPE_SHORTS).apply {
+            mediaItems = items
+        }
+    }
+
+    private suspend fun fetchShorts(channelId: String): List<MediaItem>? = try {
+        YouTubeRssParser(Helpers.toStream(YouTubeInfoExtractor.downloadWebpage(RSS_URL + channelId))).parse()
+            ?.filter { it.isShorts }
+    } catch (e: Exception) {
+        null
+    }
+
     private fun fetchFeedsSafe(channelIds: List<String>): MutableList<MediaItem>? {
         try {
             return fetchFeeds(channelIds)

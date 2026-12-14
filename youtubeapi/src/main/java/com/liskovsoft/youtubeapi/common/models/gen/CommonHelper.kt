@@ -10,7 +10,6 @@ import com.liskovsoft.sharedutils.helpers.Helpers
 import com.liskovsoft.youtubeapi.browse.v2.gen.getFeedbackToken
 import com.liskovsoft.youtubeapi.browse.v2.gen.getFeedbackTokens
 import com.liskovsoft.youtubeapi.browse.v2.gen.getItems
-import com.liskovsoft.youtubeapi.browse.v2.gen.getStyle
 import com.liskovsoft.youtubeapi.next.v2.gen.getContinuationToken
 
 // A badge before the image
@@ -169,23 +168,17 @@ internal fun RadioItem.isUpcoming() = false
 
 ///////////
 
-// 'tileRenderer.contentType' values:
+// 'tileRenderer.style' values:
 private const val TILE_CONTENT_TYPE_UNDEFINED = "UNDEFINED"
 private const val TILE_CONTENT_TYPE_CHANNEL = "TILE_CONTENT_TYPE_CHANNEL"
 private const val TILE_CONTENT_TYPE_PLAYLIST = "TILE_CONTENT_TYPE_PLAYLIST"
 private const val TILE_CONTENT_TYPE_VIDEO = "TILE_CONTENT_TYPE_VIDEO"
 private const val TILE_CONTENT_TYPE_EDU = "TILE_CONTENT_TYPE_EDU" // a search query tile in Home section
 
-// 'tileRenderer.style' values:
+// 'tileRenderer.contentType' values:
 private const val TILE_STYLE_DEFAULT = "TILE_STYLE_YTLR_DEFAULT"
 private const val TILE_STYLE_SHORTS = "TILE_STYLE_YTLR_SHORTS"
 private const val TILE_STYLE_QUERY = "TILE_STYLE_YTLR_EDU" // a search query tile in Home section
-
-// 'reelPlayerOverlayRenderer.style' values:
-private const val REEL_STYLE_SHORTS = "REEL_PLAYER_OVERLAY_STYLE_SHORTS"
-
-// 'thumbnailOverlayTimeStatusRenderer.icon.iconType' values:
-private const val ICON_TYPE_MIX = "MIX"
 
 internal fun TileItem.getTitle() = metadata?.tileMetadataRenderer?.title?.getText()
     ?: header?.tileHeaderRenderer?.thumbnailOverlays?.firstNotNullOfOrNull { it?.tileMetadataRenderer?.title?.getText() }
@@ -197,16 +190,22 @@ internal fun TileItem.getSubTitle() = metadata?.tileMetadataRenderer?.lines
 internal fun TileItem.getBadgeText() = header?.tileHeaderRenderer?.thumbnailOverlays
     ?.firstNotNullOfOrNull { it?.thumbnailOverlayTimeStatusRenderer?.text?.getText() }
     ?: header?.trackTileHeaderRenderer?.duration?.getText()
+// MEETUBE: signed-in Home's music video tiles (VEVO) open with a command that carries no video id,
+// only the song's radio, and the tap fell through to the channel. A video tile's contentId is its id.
 internal fun TileItem.getVideoId() = onSelectCommand?.getVideoId()
+    ?: contentId?.takeIf { contentType == "TILE_CONTENT_TYPE_VIDEO" }
 internal fun TileItem.getPlaylistId() = onSelectCommand?.getPlaylistId() ?: getMenu()?.getPlaylistId()
 internal fun TileItem.getPlaylistIndex() = 0
 internal fun TileItem.getPercentWatched() = header?.tileHeaderRenderer?.thumbnailOverlays?.firstNotNullOfOrNull { it?.thumbnailOverlayResumePlaybackRenderer?.percentDurationWatched }
 internal fun TileItem.getStartTimeSeconds() = onSelectCommand?.getStartTimeSeconds()
 internal fun TileItem.getUserName() = null
 internal fun TileItem.getPublishedTime() = null
+// MEETUBE(meetube#470): channel, views and date now come as items of one line with blank spacers between
+// them (the TV app draws the gap), which read "Channel   7.1M   2y ago" on a card. Every item gets the dot.
 internal fun TileItem.getViewCountText() =
-    YouTubeHelper.createInfo(*metadata?.tileMetadataRenderer?.lines?.map {
-        ServiceHelper.combineItems(" ", *it?.lineRenderer?.items?.map { it?.lineItemRenderer?.text }?.toTypedArray() ?: emptyArray())
+    YouTubeHelper.createInfo(*metadata?.tileMetadataRenderer?.lines?.flatMap { line ->
+        line?.lineRenderer?.items?.mapNotNull { it?.lineItemRenderer?.text?.toString()?.takeIf { it.trim(' ', ' ', '•', '·').isNotEmpty() } }
+            ?: emptyList()
     }?.toTypedArray() ?: emptyArray())
 internal fun TileItem.getUpcomingEventText() = null
 internal fun TileItem.getThumbnails() = header?.tileHeaderRenderer?.thumbnail ?: header?.trackTileHeaderRenderer?.thumbnail
@@ -230,17 +229,13 @@ internal fun TileItem.isUpcoming() = BADGE_STYLE_UPCOMING == getBadgeStyle()
 internal fun TileItem.isMovie() = STATUS_STYLE_MOVIE == getStatusStyle() && getVideoId() == null // a movie has browseId instead of videoId
 // MEETUBE(shorts): History's Shorts are plain tiles with no Shorts badge or style; their tap opens the reel player.
 internal fun TileItem.isShorts() = BADGE_STYLE_SHORTS == getBadgeStyle() || TILE_STYLE_SHORTS == getTileStyle()
-        || REEL_STYLE_SHORTS == getReelStyle()
-internal fun TileItem.isMix() = ICON_TYPE_MIX == getIconType()
+        || onSelectCommand?.reelWatchEndpoint != null
 internal fun TileItem.getQuery() = onSelectCommand?.getQuery()
 private fun TileItem.Header.getBadgeStyle() = tileHeaderRenderer?.thumbnailOverlays?.firstNotNullOfOrNull { it?.thumbnailOverlayTimeStatusRenderer?.style }
-private fun TileItem.Header.getIconType() = tileHeaderRenderer?.thumbnailOverlays?.firstNotNullOfOrNull { it?.thumbnailOverlayTimeStatusRenderer?.icon?.getType() }
 private fun TileItem.Metadata.getStatusStyle() = tileMetadataRenderer?.lines?.firstNotNullOfOrNull { it?.lineRenderer?.items?.firstNotNullOfOrNull { it?.lineItemRenderer?.badge?.metadataBadgeRenderer?.style } }
 private fun TileItem.getMenu() = menu ?: getShowMenuCommand()?.menu
 private fun TileItem.getTileStyle() = style
 private fun TileItem.getBadgeStyle() = header?.getBadgeStyle()
-private fun TileItem.getReelStyle() = onSelectCommand?.reelWatchEndpoint?.getStyle()
-private fun TileItem.getIconType() = header?.getIconType()
 private fun TileItem.getStatusStyle() = metadata?.getStatusStyle()
 private fun TileItem.getShowMenuCommand() = onLongPressCommand?.showMenuCommand
 
@@ -273,7 +268,9 @@ internal const val LOCKUP_BADGE_STYLE_LIVE = "THUMBNAIL_OVERLAY_BADGE_STYLE_LIVE
 internal fun LockupItem.getTitle() = metadata?.lockupMetadataViewModel?.title?.getText()
 internal fun LockupItem.getSubTitle() = YouTubeHelper.createInfo(
     *metadata?.lockupMetadataViewModel?.metadata?.contentMetadataViewModel?.metadataRows?.mapNotNull {
-        it?.metadataParts?.mapNotNull { it?.text?.getText() } }?.flatten()?.toTypedArray() ?: emptyArray<String>()
+        (it?.metadataParts?.mapNotNull { it?.text?.getText() } ?: emptyList()) +
+                // Only Members only: a "New" badge too made "Author • 19M • 5d ago • New", read as authored by "19M".
+                (it?.badges?.mapNotNull { it?.badgeViewModel?.takeIf { it.badgeStyle == "BADGE_MEMBERS_ONLY" }?.badgeText } ?: emptyList()) }?.flatten()?.toTypedArray() ?: emptyArray<String>()
 )
 internal fun LockupItem.getVideoId() = rendererContext?.getVideoId()
 internal fun LockupItem.getPlaylistId() = rendererContext?.getPlaylistId()
@@ -365,7 +362,7 @@ internal fun ItemWrapper.isMovie() = getVideoItem()?.isMovie() ?: getTileItem()?
 // NEWTUBE(shorts): a lockupViewModel Short (search results, the Home/channel Shorts shelves on TVHTML5)
 // carries no Shorts badge or style - only its contentType and its tap command (a reelWatchEndpoint) say it.
 internal fun ItemWrapper.isShorts() = reelItemRenderer != null || shortsLockupViewModel != null || getVideoItem()?.isShorts() ?: getTileItem()?.isShorts() ?: false
-internal fun ItemWrapper.isMix() = getTileItem()?.isMix() ?: false
+        || getLockupItem()?.isShorts() == true
 internal fun ItemWrapper.getDescriptionText() = getTileItem()?.getRichTextTileText()
 internal fun ItemWrapper.getContinuationToken() = getTileItem()?.getContinuationToken() ?: getContinuationItem()?.getContinuationToken()
 internal fun ItemWrapper.getFeedbackToken() = getFeedbackTokens()?.getOrNull(0)

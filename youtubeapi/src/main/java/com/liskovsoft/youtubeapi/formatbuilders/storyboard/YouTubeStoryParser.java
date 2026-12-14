@@ -115,7 +115,9 @@ public class YouTubeStoryParser {
     }
 
     public class Storyboard {
-        private static final int MIN_WIDTH = 4;
+        // MEETUBE(issue #500): 3, not 4: the 320x180 level comes 3x3 a sheet, and the phone's seek
+        // preview fills the video with the frame, so the 160x90 one (5x5) was stretched blurry.
+        private static final int MIN_WIDTH = 3;
         private static final String INDEX_VAR = "$L";
         private static final String IMG_NAME_VAR = "$N";
         private static final String IMG_NUM_VAR = "$M";

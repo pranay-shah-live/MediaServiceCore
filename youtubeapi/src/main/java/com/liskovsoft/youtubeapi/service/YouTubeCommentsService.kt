@@ -57,6 +57,13 @@ internal object YouTubeCommentsService: CommentsService {
         }
     }
 
+    override fun updateCommentObserve(videoId: String?, commentId: String?, commentText: String?): Observable<CommentItem> {
+        return RxHelper.fromCallable {
+            checkSignedIn()
+            CommentsServiceInt.updateComment(requireNotNull(videoId), requireNotNull(commentId), requireNotNull(commentText))
+        }
+    }
+
     override fun deleteCommentObserve(videoId: String?, commentId: String?): Observable<Void> {
         return RxHelper.fromRunnable {
             checkSignedIn()

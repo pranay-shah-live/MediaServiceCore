@@ -4,9 +4,11 @@ import com.liskovsoft.googlecommon.common.helpers.RetrofitOkHttpHelper
 import com.liskovsoft.googlecommon.common.locale.LocaleManager
 import com.liskovsoft.youtubeapi.app.AppService
 import com.liskovsoft.youtubeapi.common.helpers.AppClient
+import okhttp3.Call
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
@@ -70,47 +72,68 @@ object WebSession {
     fun isSignedIn(): Boolean =
         authorization(cookieStore?.get("$ORIGIN/"), System.currentTimeMillis() / 1000, ORIGIN) != null
 
+    private val ISO_COUNTRY_REGEX = Regex("[A-Z]{2}")
+    private val ENDPOINT_REGEX = Regex("[a-z_]+(?:/[a-z_]+)*")
+
+    /** Country refused with HTTP 400 this session; omitted on later calls so IP decides instead. */
+    @Volatile
+    internal var rejectedGl: String? = null
+
     @JvmStatic
     @JvmOverloads
     @Throws(WebSessionException::class)
     fun post(endpoint: String, body: JSONObject, user: Int = authUser): JSONObject {
+        val locale = LocaleManager.instance()
+        val visitor = runCatching { AppService.instance().visitorData }.getOrNull()
+        return postWithClient(
+            endpoint = endpoint,
+            body = body,
+            user = user,
+            language = locale.language.orEmpty(),
+            country = locale.country,
+            visitor = visitor,
+            callFactory = RetrofitOkHttpHelper.client,
+            nowSeconds = { System.currentTimeMillis() / 1000 },
+        )
+    }
+
+    internal fun postWithClient(
+        endpoint: String,
+        body: JSONObject,
+        user: Int = authUser,
+        language: String,
+        country: String?,
+        visitor: String?,
+        callFactory: Call.Factory,
+        nowSeconds: () -> Long,
+    ): JSONObject {
         try {
             // Relative InnerTube paths only: credentials must never leave this origin.
-            require(endpoint.matches(Regex("[a-z_]+(?:/[a-z_]+)*")))
+            require(ENDPOINT_REGEX.matches(endpoint))
             val store = cookieStore ?: throw WebSessionException(
                 WebSessionException.Kind.NOT_SIGNED_IN, "Sign in to YouTube to continue.")
             // Sign-out takes the same lock, so a response in flight cannot restore cleared cookies.
             synchronized(store) {
-                val cookies = store.get("$ORIGIN/")
-                val auth = authorization(cookies, System.currentTimeMillis() / 1000, ORIGIN)
-                    ?: throw WebSessionException(WebSessionException.Kind.NOT_SIGNED_IN, "Sign in to YouTube to continue.")
-                val locale = LocaleManager.instance()
                 val web = AppClient.WEB
-                val visitor = runCatching { AppService.instance().visitorData }.getOrNull()
+                // account/account_menu rejects unserved/non-ISO gl codes (e.g. MM, CN, "") with HTTP 400;
+                // leaving gl out falls back to the caller IP, matching MusicApi.
+                val initialGl = country?.takeIf { ISO_COUNTRY_REGEX.matches(it) && it != rejectedGl }
                 val client = JSONObject().put("clientName", "WEB").put("clientVersion", web.clientVersion)
-                    .put("hl", locale.language).put("gl", locale.country)
+                    .put("hl", language)
+                if (initialGl != null) client.put("gl", initialGl)
                 if (!visitor.isNullOrEmpty()) client.put("visitorData", visitor)
                 body.put("context", JSONObject().put("client", client))
-                val request = Request.Builder().url("$ORIGIN/youtubei/v1/$endpoint")
-                    .post(body.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
-                    .header("Cookie", cookies!!).header("Authorization", auth)
-                    .header("Origin", ORIGIN).header("X-Origin", ORIGIN).header("Referer", "$ORIGIN/")
-                    .header("X-Goog-AuthUser", user.toString()).header("X-Youtube-Client-Name", "1")
-                    .header("X-Youtube-Client-Version", web.clientVersion).header("User-Agent", web.userAgent)
-                    .apply { if (!visitor.isNullOrEmpty()) header("X-Goog-Visitor-Id", visitor) }.build()
-                RetrofitOkHttpHelper.client.newCall(request).execute().use { response ->
-                    // Redirects can rotate cookies too. Apply them in wire order, newest last.
-                    val responses = generateSequence(response) { it.priorResponse }.toList().asReversed()
-                    for (received in responses) {
-                        received.headers("Set-Cookie").forEach { store.put(received.request.url.toString(), it) }
+
+                executeSignedRequest(store, endpoint, body, user, web, visitor, callFactory, nowSeconds).use { first ->
+                    if (first.code != 400 || initialGl == null) {
+                        return parseResponse(first)
                     }
-                    if (response.code == 401 || response.code == 403) {
-                        throw WebSessionException(WebSessionException.Kind.REJECTED, "YouTube rejected the web sign-in.")
-                    }
-                    if (!response.isSuccessful) {
-                        throw WebSessionException(WebSessionException.Kind.FAILED, "YouTube returned HTTP ${response.code}.")
-                    }
-                    return JSONObject(response.body?.string().orEmpty())
+                    rejectedGl = initialGl
+                }
+                client.remove("gl")
+                body.put("context", JSONObject().put("client", client))
+                executeSignedRequest(store, endpoint, body, user, web, visitor, callFactory, nowSeconds).use { retry ->
+                    return parseResponse(retry)
                 }
             }
         } catch (e: WebSessionException) {
@@ -120,6 +143,45 @@ object WebSession {
             // Do not include exception/request/response contents: they can contain credentials.
             throw WebSessionException(WebSessionException.Kind.FAILED, "Could not reach YouTube.")
         }
+    }
+
+    private fun executeSignedRequest(
+        store: CookieStore,
+        endpoint: String,
+        body: JSONObject,
+        user: Int,
+        web: AppClient,
+        visitor: String?,
+        callFactory: Call.Factory,
+        nowSeconds: () -> Long,
+    ): Response {
+        val cookies = store.get("$ORIGIN/")
+        val auth = authorization(cookies, nowSeconds(), ORIGIN)
+            ?: throw WebSessionException(WebSessionException.Kind.NOT_SIGNED_IN, "Sign in to YouTube to continue.")
+        val request = Request.Builder().url("$ORIGIN/youtubei/v1/$endpoint")
+            .post(body.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+            .header("Cookie", cookies!!).header("Authorization", auth)
+            .header("Origin", ORIGIN).header("X-Origin", ORIGIN).header("Referer", "$ORIGIN/")
+            .header("X-Goog-AuthUser", user.toString()).header("X-Youtube-Client-Name", "1")
+            .header("X-Youtube-Client-Version", web.clientVersion).header("User-Agent", web.userAgent)
+            .apply { if (!visitor.isNullOrEmpty()) header("X-Goog-Visitor-Id", visitor) }.build()
+        val response = callFactory.newCall(request).execute()
+        // Redirects can rotate cookies too. Apply them in wire order, newest last.
+        val responses = generateSequence(response) { it.priorResponse }.toList().asReversed()
+        for (received in responses) {
+            received.headers("Set-Cookie").forEach { store.put(received.request.url.toString(), it) }
+        }
+        return response
+    }
+
+    private fun parseResponse(response: Response): JSONObject {
+        if (response.code == 401 || response.code == 403) {
+            throw WebSessionException(WebSessionException.Kind.REJECTED, "YouTube rejected the web sign-in.")
+        }
+        if (!response.isSuccessful) {
+            throw WebSessionException(WebSessionException.Kind.FAILED, "YouTube returned HTTP ${response.code}.")
+        }
+        return JSONObject(response.body?.string().orEmpty())
     }
 
     /** Account header only, rather than the other accounts offered in the menu. */

@@ -18,10 +18,12 @@ import com.liskovsoft.youtubeapi.next.v2.gen.getShelves
 import com.liskovsoft.youtubeapi.service.YouTubeSignInService
 import com.liskovsoft.mediaserviceinterfaces.SignInService
 import com.liskovsoft.mediaserviceinterfaces.oauth.Account
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 
 internal open class BrowseService2 {
     private val mBrowseApi = RetrofitHelper.create(BrowseApi::class.java)
@@ -47,21 +49,19 @@ internal open class BrowseService2 {
         // fall back to the TV topic feeds that serve shelves without any history (same feeds as
         // the Explore sections). FEtrending itself is RETIRED - 400 on every client since
         // YouTube killed the Trending page.
-        if (!YouTubeSignInService.instance().isSigned()) {
-            // NEWTUBE(home-parallel): the topic feeds used to run one after another behind the probe
-            // (5 serial /browse, ~2.75 s before first paint on a fresh install). See AnonymousHome.
-            AnonymousHome.watchAccountChanges()
+        // MEETUBE: signed in too. An account with watch history off gets the same empty Home
+        // (YouTube's own app shows nothing either); the topic feeds fill it like a new visitor's.
+        // NEWTUBE(home-parallel): the topic feeds used to run one after another behind the probe
+        // (5 serial /browse, ~2.75 s before first paint on a fresh install). See AnonymousHome.
+        AnonymousHome.watchAccountChanges()
 
-            return AnonymousHome.resolve(
-                { getBrowseRowsTV(BrowseApiHelper::getHomeQuery, MediaGroup.TYPE_HOME) },
-                listOf(BrowseApiHelper::getMusicQuery, BrowseApiHelper::getGamingQuery,
-                    BrowseApiHelper::getNewsQuery, BrowseApiHelper::getSportsQuery).map { query ->
-                    { getBrowseRowsTV(query, MediaGroup.TYPE_HOME) }
-                }
-            )
-        }
-
-        return getBrowseRowsTV(BrowseApiHelper::getHomeQuery, MediaGroup.TYPE_HOME)
+        return AnonymousHome.resolve(
+            { getBrowseRowsTV(BrowseApiHelper::getHomeQuery, MediaGroup.TYPE_HOME) },
+            listOf(BrowseApiHelper::getMusicQuery, BrowseApiHelper::getGamingQuery,
+                BrowseApiHelper::getNewsQuery, BrowseApiHelper::getSportsQuery).map { query ->
+                { getBrowseRowsTV(query, MediaGroup.TYPE_HOME) }
+            }
+        )
     }
 
     /**
@@ -277,6 +277,11 @@ internal open class BrowseService2 {
         return getBrowseGridTV(BrowseApiHelper::getMyHistoryQuery, MediaGroup.TYPE_HISTORY)
     }
 
+    /** MEETUBE(history search): the TV History grid, searched for [query] (the TV client takes "query" on FEhistory). */
+    fun getHistory(query: String?): MediaGroup? {
+        return getBrowseGridTV({ BrowseApiHelper.getMyHistoryQuery(it, query) }, MediaGroup.TYPE_HISTORY)
+    }
+
     private fun getLikedMusicWeb(): MediaGroup? {
         val options = MediaGroupOptions.create(MediaGroup.TYPE_MUSIC)
         val result = mBrowseApi.getBrowseResult(BrowseApiHelper.getLikedMusicQuery(AppClient.WEB))
@@ -468,10 +473,44 @@ internal open class BrowseService2 {
     }
 
     open fun getChannel(channelId: String?, params: String?): Pair<List<MediaGroup?>?, String?>? {
-        return getChannelTV(channelId, params) ?: getChannelWeb(channelId)?.let { Pair(it, null) }
+        if (channelId == null || params != null) {
+            return getChannelTV(channelId, params) ?: getChannelWeb(channelId)?.let { Pair(it, null) }
+        }
+        if (BrowseServiceGates.youTubeChannelTabs) {
+            getChannelWeb(channelId, tabsOnly = true)?.let { return Pair(it, null) }
+        }
+        // MEETUBE(members only): the TV client leaves members-only uploads out of a channel's Videos; WEB lists
+        // them (marked Members only), so its first page is asked for alongside and stands in for that row.
+        return runBlocking {
+            val tv = async(Dispatchers.IO) { getChannelTV(channelId, null) }
+            // No auth: WEB refuses the TV sign-in token, the way getChannelVideosWeb learned. Not a child of this
+            // block, so a slow WEB is left behind instead of holding the page.
+            val web = CoroutineScope(Dispatchers.IO).async { runCatching {
+                RetrofitHelper.get(mBrowseApi.getBrowseResult(BrowseApiHelper.getChannelVideosQuery(AppClient.WEB, channelId)), false)
+                    ?.let { BrowseMediaGroup(it, MediaGroupOptions.create(MediaGroup.TYPE_CHANNEL_UPLOADS)) }
+            }.getOrNull() }
+            // ponytail: a WEB slower than TV by over 0.5 s opens the page without the members-only videos.
+            tv.await()?.let { withMembersVideos(it, withTimeoutOrNull(500) { web.await() }) }
+        } ?: getChannelWeb(channelId)?.let { Pair(it, null) }
     }
 
-    private fun getChannelWeb(channelId: String?, auth: Boolean = false): List<MediaGroup?>? {
+    /**
+     * The TV row holding the channel's latest uploads (the one most of WEB's Videos page is in: its title is in
+     * the person's language) swapped for WEB's page when WEB has uploads among them that TV left out.
+     */
+    private fun withMembersVideos(rows: Pair<List<MediaGroup?>?, String?>, web: MediaGroup?): Pair<List<MediaGroup?>?, String?> {
+        val webIds = web?.mediaItems?.mapNotNull { it?.videoId }?.takeIf { it.isNotEmpty() } ?: return rows
+        val list = rows.first ?: return rows
+        val index = membersRow(list.map { group -> group?.mediaItems?.mapNotNull { it?.videoId } ?: emptyList() }, webIds)
+        if (index < 0) return rows
+        (web as? BaseMediaGroup)?.setTitle(list[index]?.title)
+        return Pair(list.toMutableList().also { it[index] = web }, rows.second)
+    }
+
+    /**
+     * @param tabsOnly MEETUBE(meetube#470): YouTube's tabs in YouTube's order, without the Home tab's shelves
+     */
+    private fun getChannelWeb(channelId: String?, auth: Boolean = false, tabsOnly: Boolean = false): List<MediaGroup?>? {
         if (channelId == null) {
             return null
         }
@@ -488,7 +527,7 @@ internal open class BrowseService2 {
         var shortTab: MediaGroup? = null
 
         homeResult?.let { it.getTabs()?.drop(1)?.forEach { // skip first tab - Home (repeats Videos)
-            if (it?.title?.contains("Shorts") == true) { // move Shorts tab lower
+            if (!tabsOnly && it?.title?.contains("Shorts") == true) { // move Shorts tab lower
                 shortTab = TabMediaGroup(it, channelOptions)
                 return@forEach
             }
@@ -497,6 +536,10 @@ internal open class BrowseService2 {
                 result.add(TabMediaGroup(it, channelOptions)) } }
 
         shortTab?.let { result.add(it) } // move Shorts tab lower
+
+        if (tabsOnly && result.isNotEmpty()) {
+            return result
+        }
 
         homeResult?.let { it.getNestedShelves()?.forEach {
             val title = it?.getTitle()
@@ -799,7 +842,8 @@ internal object SubscribedChannelAvatars : SignInService.OnAccountChange {
  *    personalized answer). While it holds, a refresh fires the probe TOGETHER with the topic feeds
  *    instead of in front of them, so the moment watch history personalizes the visitor's home the
  *    next refresh still shows it - at the cost of one extra request, never an extra round trip.
- * Signed-in and non-empty homes take the same single request as before.
+ * Non-empty homes take the same single request as before. Signed-in homes come here too: an
+ * account with watch history off gets the same empty Home.
  */
 internal object AnonymousHome : SignInService.OnAccountChange {
     const val VERDICT_TTL_MS = 30 * 60 * 1_000L
@@ -914,4 +958,26 @@ internal object AnonymousHome : SignInService.OnAccountChange {
     private fun logNetPath(message: String) {
         android.util.Log.d("NetPath", message)
     }
+}
+
+/**
+ * MEETUBE(members only): which of the TV channel's rows ([rows], their video ids) is its Videos row, to be replaced
+ * by WEB's page ([web]), or -1: the row sharing the most ids with WEB's (at least half its own), and only when WEB
+ * has an upload within that row's span that the row lacks.
+ */
+internal fun membersRow(rows: List<List<String>>, web: List<String>): Int {
+    val webSet = web.toSet()
+    var best = -1
+    var bestShared = 0
+    rows.forEachIndexed { i, ids ->
+        val shared = ids.count { it in webSet }
+        if (ids.size >= 3 && shared * 2 >= ids.size && shared > bestShared) {
+            best = i
+            bestShared = shared
+        }
+    }
+    if (best < 0) return -1
+    val tv = rows[best].toSet()
+    val last = web.indexOfLast { it in tv }
+    return if (web.subList(0, last + 1).any { it !in tv }) best else -1
 }

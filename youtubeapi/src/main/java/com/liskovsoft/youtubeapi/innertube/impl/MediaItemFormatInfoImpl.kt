@@ -10,7 +10,7 @@ import com.liskovsoft.sharedutils.querystringparser.UrlQueryString
 import com.liskovsoft.sharedutils.querystringparser.UrlQueryStringFactory
 import com.liskovsoft.sharedutils.rx.RxHelper
 import com.liskovsoft.youtubeapi.app.AppService
-import com.liskovsoft.youtubeapi.app.PoTokenGate
+import com.liskovsoft.youtubeapi.app.PoTokenGate.isWebPotExpired
 import com.liskovsoft.youtubeapi.common.helpers.AppClient
 import com.liskovsoft.youtubeapi.formatbuilders.hlsbuilder.YouTubeUrlListBuilder
 import com.liskovsoft.youtubeapi.formatbuilders.mpdbuilder.YouTubeMPDBuilder
@@ -32,11 +32,9 @@ import com.liskovsoft.youtubeapi.innertube.utils.getUploadDate
 import com.liskovsoft.youtubeapi.innertube.utils.getVideoPlaybackUstreamerConfig
 import com.liskovsoft.youtubeapi.innertube.utils.getWatchTimeUrl
 import com.liskovsoft.youtubeapi.innertube.utils.isPlayableInEmbed
-import com.liskovsoft.youtubeapi.service.data.YouTubeMediaItemFormatInfo
 import com.liskovsoft.youtubeapi.service.data.YouTubeMediaItemStoryboard
-import com.liskovsoft.youtubeapi.service.internal.MediaServiceData
 import com.liskovsoft.youtubeapi.videoinfo.models.DashInfo
-import com.liskovsoft.youtubeapi.videoinfo.models.VideoInfo
+import com.liskovsoft.youtubeapi.videoinfo.models.BotCheckDetector
 import com.liskovsoft.youtubeapi.videoinfo.models.VideoUrlHolder
 import io.reactivex.rxjava3.core.Observable
 import java.io.InputStream
@@ -62,12 +60,8 @@ internal data class MediaItemFormatInfoImpl(private val playerResult: PlayerResu
     private val durationPattern2 = Pattern.compile("/dur/([^/]*)")
     val sabrUrlHolder by lazy { VideoUrlHolder(playerResult.getServerAbrStreamingUrl()) }
     private val videoDetails by lazy { playerResult.videoDetails }
-    /**
-     * On this device's clock: its streams' lifetime counts from here (see getStreamsExpireTimeMs)
-     */
-    private val _createdTimeMs by lazy { System.currentTimeMillis() }
     private val _videoPlaybackUstreamerConfig by lazy { playerResult.getVideoPlaybackUstreamerConfig() }
-    private val _clientInfo by lazy { AppClient.WEB } // TODO: replace with real innertube client
+    private val _clientInfo by lazy { AppClient.WEB } // TODO: replace with innertube client
     private val _adaptiveFormats by lazy {
         playerResult.getAdaptiveFormats()?.map { MediaFormatImpl(it) }
     }
@@ -75,7 +69,7 @@ internal data class MediaItemFormatInfoImpl(private val playerResult: PlayerResu
         playerResult.getLegacyFormats()?.map { MediaFormatImpl(it) }
     }
     private val _subtitles by lazy {
-        playerResult.getMergeCaptionTracks()?.map { MediaSubtitleImpl(it, poToken, clientInfo) }
+        playerResult.getMergeCaptionTracks()?.map { MediaSubtitleImpl(it) }
     }
     private val _hlsManifestUrl by lazy { playerResult.streamingData?.hlsManifestUrl }
     private val _dashManifestUrl by lazy { playerResult.streamingData?.dashManifestUrl }
@@ -90,7 +84,6 @@ internal data class MediaItemFormatInfoImpl(private val playerResult: PlayerResu
     private val _channelId by lazy { videoDetails?.channelId }
     private val _isLive by lazy { videoDetails?.isLive ?: false }
     private val _isLiveContent by lazy { videoDetails?.isLiveContent ?: false }
-    private val _isLiveDvrEnabled by lazy { videoDetails?.isLiveDvrEnabled ?: false }
     private val _containsAdaptiveVideoFormats by lazy { containsAdaptiveVideoInfo() }
     private val _containsLegacyVideoFormats by lazy { containsLegacyVideoInfo() }
     private val _isAdaptiveFullHD by lazy { _adaptiveFormats?.let { it.isNotEmpty() && "1080p" == it.first().getQualityLabel() } ?: false }
@@ -110,31 +103,7 @@ internal data class MediaItemFormatInfoImpl(private val playerResult: PlayerResu
         Helpers.toString(ServiceHelper.createInfo(playerResult.getPlayabilityReason(), playerResult.getPlayabilityDescription()))
     }
     private val _isPlayableInEmbed by lazy { playerResult.isPlayableInEmbed() }
-    private val _isUnplayable by lazy { isUnknownRestricted() || isVisibilityRestricted() || isAgeRestricted() || isPostLiveSabrOnly() || isAdaptiveFormatsBroken() }
-
-    /**
-     * Refused for the viewer's age (see VideoInfo#isAgeGated)
-     */
-    fun isAgeGated(): Boolean = (playerResult.playabilityStatus?.desktopLegacyAgeGateReason ?: 0) > 0
-
-    /**
-     * Why it's unplayable when its status doesn't say (see VideoInfo#getUnplayableCause)
-     */
-    fun getUnplayableCause(): String? = when {
-        isUnknownRestricted() || isVisibilityRestricted() || isAgeRestricted() -> null
-        isPostLiveSabrOnly() -> VideoInfo.UNPLAYABLE_POST_LIVE_SABR_ONLY
-        else -> null
-    }
-
-    /**
-     * A stream that ended minutes ago and isn't processed yet (see VideoInfo#isPostLiveSabrOnly)
-     */
-    private fun isPostLiveSabrOnly(): Boolean {
-        val format = _adaptiveFormats?.firstOrNull() ?: return false
-
-        return !_isLive && _isLiveContent && format.getUrl() == null && format.getIndex() == null
-    }
-
+    private val _isUnplayable by lazy { isUnknownRestricted() || isVisibilityRestricted() || isAgeRestricted() }
     /**
      * Reason of unavailability unknown or we received a temporal ban
      */
@@ -148,7 +117,6 @@ internal data class MediaItemFormatInfoImpl(private val playerResult: PlayerResu
     private var _segmentDurationUs: Int = 0
     private var _startTimeMs: Long = 0
     private var _startSegmentNum: Int = 0
-    private var _startSegmentTimeUs: Long = -1
     private var _isStreamSeekable: Boolean = false
 
     private var _isSynced: Boolean = false
@@ -197,16 +165,12 @@ internal data class MediaItemFormatInfoImpl(private val playerResult: PlayerResu
 
     override fun isLiveContent() = _isLiveContent
 
-    override fun isLiveDvrEnabled() = _isLiveDvrEnabled
-
     override fun containsMedia() = containsDashUrl() || containsHlsUrl() || containsAdaptiveVideoFormats() || containsUrlFormats()
 
-    override fun containsSabrFormats() = containsAdaptiveVideoFormats()
-            && (getAdaptiveFormats()?.firstOrNull()?.getFormatType() == MediaFormat.FORMAT_TYPE_SABR
-            || (serverAbrStreamingUrl != null && videoPlaybackUstreamerConfig != null))
+    override fun containsSabrFormats() = containsAdaptiveVideoFormats() && getAdaptiveFormats()?.firstOrNull()?.getFormatType() == MediaFormat.FORMAT_TYPE_SABR
 
     override fun containsDashFormats() = containsAdaptiveVideoFormats() && getAdaptiveFormats()?.firstOrNull()?.getFormatType() == MediaFormat.FORMAT_TYPE_DASH
-            && !isDashLiveBroken()
+            && !(_isLive && _startTimeMs == 0L) // upstream 3e82ef20: no DASH manifest for a live stream without a start time
 
     private fun containsAdaptiveVideoFormats() = _containsAdaptiveVideoFormats
 
@@ -265,7 +229,7 @@ internal data class MediaItemFormatInfoImpl(private val playerResult: PlayerResu
         return YouTubeMediaItemStoryboard.from(storyboard)
     }
 
-    override fun isUnplayable() = _isUnplayable || isLiveBroken()
+    override fun isUnplayable() = _isUnplayable
 
     override fun isSynced() = _isSynced
 
@@ -288,8 +252,6 @@ internal data class MediaItemFormatInfoImpl(private val playerResult: PlayerResu
 
     override fun getStartSegmentNum() = _startSegmentNum
 
-    override fun getStartSegmentTimeUs() = _startSegmentTimeUs
-
     override fun getSegmentDurationUs() = _segmentDurationUs
 
     override fun getPaidContentText() = _paidContentText
@@ -297,17 +259,6 @@ internal data class MediaItemFormatInfoImpl(private val playerResult: PlayerResu
     override fun getVideoPlaybackUstreamerConfig() = _videoPlaybackUstreamerConfig
 
     override fun getServerAbrStreamingUrl() = sabrUrlHolder.getUrl()
-
-    override fun getCreatedTimeMs() = _createdTimeMs
-
-    override fun getStreamsExpireTimeMs(): Long {
-        // Of a URL its streams are got by: SABR's, a format's or a manifest's
-        val url = getServerAbrStreamingUrl() ?: getAdaptiveFormats()?.firstNotNullOfOrNull { it.url }
-            ?: getUrlFormats()?.firstNotNullOfOrNull { it.url } ?: getDashManifestUrl() ?: getHlsManifestUrl()
-        val lifetimeMs = YouTubeMediaItemFormatInfo.getStreamsLifetimeMs(url)
-
-        return if (lifetimeMs > 0) _createdTimeMs + lifetimeMs else 0
-    }
 
     override fun getPoToken() = _poToken
 
@@ -345,7 +296,7 @@ internal data class MediaItemFormatInfoImpl(private val playerResult: PlayerResu
         // So, also check internal cache state.
         // Future translations (no media) should be polled constantly.
 
-        return containsMedia() && AppService.instance().isPlayerCacheActual && !PoTokenGate.isPotExpired(clientInfo)
+        return containsMedia() && AppService.instance().isPlayerCacheActual && !isWebPotExpired()
     }
 
     /**
@@ -377,7 +328,6 @@ internal data class MediaItemFormatInfoImpl(private val playerResult: PlayerResu
         _segmentDurationUs = dashInfo.getSegmentDurationUs()
         _startTimeMs = dashInfo.getStartTimeMs()
         _startSegmentNum = dashInfo.getStartSegmentNum()
-        _startSegmentTimeUs = dashInfo.getStartSegmentTimeUs()
         _isStreamSeekable = dashInfo.isSeekable()
     }
 
@@ -471,22 +421,4 @@ internal data class MediaItemFormatInfoImpl(private val playerResult: PlayerResu
             _ofParam = queryString.get(PARAM_OF)
         }
     }
-
-    /**
-     * TODO: remove when SABR parser will be fixed
-     */
-    private fun isAdaptiveFormatsBroken(): Boolean {
-        // NOTE: live SABR formats are experimental
-        if (_adaptiveFormats?.isEmpty() ?: true || MediaServiceData.instance().isSabrLiveEnabled) {
-            return false
-        }
-
-        // Reportedly, live SABR formats do not work on some accounts
-        return !containsDashFormats() && _isLive
-    }
-
-    private fun isLiveBroken() = isDashLiveBroken() && !MediaServiceData.instance().isSabrLiveEnabled
-
-    // Not enough info for full length live streams with DASH
-    private fun isDashLiveBroken() = isLive && startTimeMs == 0L
 }

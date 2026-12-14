@@ -39,6 +39,11 @@ internal object CommentsServiceInt {
         CommentWriteAnswers.createdComment(RetrofitHelper.getWithErrors(mApi.createCommentReply(
             CommentsApiParams.getCreateReplyQuery(videoId, parentCommentId, commentText))))
 
+    /** MEETUBE(issue #483): YouTube answers an edit like a new comment: the comment, as it reads now. */
+    fun updateComment(videoId: String, commentId: String, commentText: String): CommentItem =
+        CommentWriteAnswers.createdComment(RetrofitHelper.getWithErrors(mApi.updateComment(
+            CommentsApiParams.getUpdateCommentQuery(videoId, commentId, commentText))))
+
     fun deleteComment(videoId: String, commentId: String) = CommentWriteAnswers.checkDeleted(
         RetrofitHelper.getWithErrors(mApi.commentActionWithAnswer(CommentsApiParams.getDeleteCommentQuery(videoId, commentId))),
         commentId)

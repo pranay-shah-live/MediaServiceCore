@@ -397,6 +397,10 @@ public class YouTubeMediaItem implements MediaItem {
         return mIsShorts;
     }
 
+    public void setIsShorts(boolean isShorts) {
+        mIsShorts = isShorts;
+    }
+
     @Override
     public boolean isMusic() {
         return mIsMusic;

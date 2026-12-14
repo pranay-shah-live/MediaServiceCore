@@ -29,6 +29,10 @@ internal object CommentsApiParams {
     fun getCreateReplyQuery(videoId: String, parentCommentId: String, commentText: String): String =
         PostDataHelper.createQueryTV(createReplyData(videoId, parentCommentId, commentText))
 
+    fun getUpdateCommentQuery(videoId: String, commentId: String, commentText: String): String =
+        PostDataHelper.createQueryTV(
+            "\"updateCommentParams\":\"${updateCommentParams(videoId, commentId)}\",\"commentText\":${Gson().toJson(commentText)}")
+
     fun getDeleteCommentQuery(videoId: String, commentId: String): String =
         getActionQuery(deleteCommentParams(videoId, commentId))
 
@@ -45,6 +49,13 @@ internal object CommentsApiParams {
     /** {2: videoId, 4: the top-level comment's id, 5: {1: 0}, 10: 7} */
     fun createReplyParams(videoId: String, parentCommentId: String): String =
         encode(Proto().string(2, videoId).string(4, parentCommentId).message(5, Proto().varint(1, 0)).varint(10, 7))
+
+    /**
+     * MEETUBE(issue #483): {1: commentId, 4: videoId}. The web's own Edit sends more (5: {1: 0},
+     * 8: 12, 18: ""), but these two alone edited a comment with the TV sign-in on 2026-12-09.
+     */
+    fun updateCommentParams(videoId: String, commentId: String): String =
+        encode(Proto().string(1, commentId).string(4, videoId))
 
     /** {1: 6 (delete), 2: 2, 3: commentId, 5: videoId}; a reply's id is "parentId.replyId". */
     fun deleteCommentParams(videoId: String, commentId: String): String =

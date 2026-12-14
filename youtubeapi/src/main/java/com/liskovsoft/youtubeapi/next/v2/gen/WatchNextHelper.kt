@@ -119,6 +119,7 @@ private const val TYPE_SUBSCRIBE = "TRANSPORT_CONTROLS_BUTTON_TYPE_SUBSCRIBE"
 private const val TYPE_ADD_TO_PLAYLIST = "TRANSPORT_CONTROLS_BUTTON_TYPE_ADD_TO_PLAYLIST"
 private const val TVHTML5_SHELF_RENDERER_TYPE_SHORTS = "TVHTML5_SHELF_RENDERER_TYPE_SHORTS"
 
+// Upstream 9a360d39: the buttons list first (current TV layout), the old fields as the fallback.
 internal fun ButtonStateItem.isLikeToggled() = getButton(TYPE_LIKE)?.toggleButtonRenderer?.isToggled ?: likeButton?.toggleButtonRenderer?.isToggled
 internal fun ButtonStateItem.isDislikeToggled() =
     getButton(TYPE_DISLIKE)?.toggleButtonRenderer?.isToggled ?: dislikeButton?.toggleButtonRenderer?.isToggled

@@ -18,6 +18,8 @@ public interface ContentService {
      */
     MediaGroup getRecommended();
     MediaGroup getHistory();
+    /** MEETUBE(history search): History searched for {@code query}, as the TV app's own search; continueGroup pages it. */
+    MediaGroup getHistory(String query);
     List<MediaGroup> getHome();
     MediaGroup getSubscribedChannels();
     MediaGroup getSubscribedChannelsByNewContent();
@@ -59,6 +61,8 @@ public interface ContentService {
     Observable<List<String>> getSearchTagsObserve(String searchText);
     Observable<MediaGroup> getSubscriptionsObserve();
     Observable<MediaGroup> getRssFeedObserve(String... channelIds);
+    /** MEETUBE(subs shorts): the channels' latest Shorts from their RSS feeds, newest first. */
+    Observable<MediaGroup> getRssShortsObserve(String... channelIds);
     /**
      * NOTE: recommended is a part of Home
      */

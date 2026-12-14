@@ -154,6 +154,13 @@ internal object BrowseApiHelper {
         return PostDataHelper.createQuery(client.browseTemplate, MY_HISTORY)
     }
 
+    /** MEETUBE(history search): History searched for [query] (all of it when null). */
+    fun getMyHistoryQuery(client: AppClient, query: String?): String {
+        if (query.isNullOrBlank()) return getMyHistoryQuery(client)
+        val escaped = query.replace("\\", "\\\\").replace("\"", "\\\"")
+        return PostDataHelper.createQuery(client.browseTemplate, "$MY_HISTORY,\"query\":\"$escaped\"")
+    }
+
     fun getMyWatchLaterQuery(client: AppClient): String {
         return PostDataHelper.createQuery(client.browseTemplate, MY_WATCH_LATER)
     }

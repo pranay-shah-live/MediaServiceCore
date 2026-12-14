@@ -27,6 +27,15 @@ object BrowseServiceGates {
     @Volatile
     var sectionListPacer: SectionListPacer? = null
 
+    /**
+     * MEETUBE(meetube#470): a channel opens with YouTube's own tabs (Videos, Shorts, Live, Playlists...,
+     * read from WEB) instead of the TV page's shelves (every custom playlist shelf a tab of its own).
+     * The TV page stays the fallback when WEB has none.
+     */
+    @JvmStatic
+    @Volatile
+    var youTubeChannelTabs: Boolean = false
+
     fun interface SectionListPacer {
         /**
          * Blocks the walking thread until page [nextPage] (2 = the first continuation) of a
