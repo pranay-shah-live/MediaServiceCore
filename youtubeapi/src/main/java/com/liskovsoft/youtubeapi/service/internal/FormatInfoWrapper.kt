@@ -45,8 +45,7 @@ internal object FormatInfoWrapper {
         if (videoId == null)
             return null
 
-        try {
-            synchronized(lock) {
+        synchronized(lock) {
                 //videoId = "K04WmBtVsOs"; // the testing video: Memories of Memories
 
                 val cachedFormatInfo = getCachedFormatInfo(videoId)
@@ -62,7 +61,6 @@ internal object FormatInfoWrapper {
                 setCachedFormatInfo(formatInfo, clickTrackingParams)
 
                 return formatInfo
-            }
         }
     }
 
