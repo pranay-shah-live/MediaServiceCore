@@ -1067,6 +1067,10 @@ public class YouTubeMediaItemService implements MediaItemService {
         return YouTubeSignInService.instance();
     }
 
+    private static boolean shouldBeSynced(MediaItemFormatInfo formatInfo) {
+        return !formatInfo.isAuth() && !formatInfo.isUnplayable() && getSignInService().isSigned();
+    }
+
     @NonNull
     private static SponsorBlockService getSponsorBlockService() {
         return SponsorBlockService.instance();
